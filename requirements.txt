@@ -13,6 +13,8 @@ quantstats>=0.0.81         # 绩效指标（实测通过）
 
 # ---- 数据处理 ----
 numpy>=1.26
+scipy>=1.11              # 因子进化（validation/evolution.py）
+py7zr>=0.20                 # 7z 分钟线转换（data/convert_7z_to_parquet.py）
 pandas>=2.2
 pyyaml>=6.0                # 读取 config/params.yaml
 
