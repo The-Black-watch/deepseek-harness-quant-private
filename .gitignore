@@ -6,7 +6,7 @@ __pycache__/
 *.pyo
 
 # ---- 本地配置（含真实密钥，勿提交） ----
-config/params.yaml
+# config/params.yaml 已入 git（2026-12-12 审查：token 是占位符非秘密；缺它 12 处引用全挂）
 harness/home/.credentials.yaml
 
 # ---- HARNESS 运行时与用户数据 ----

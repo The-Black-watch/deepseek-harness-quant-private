@@ -1,4 +1,7 @@
 #!/bin/bash
+# ⚠️ 已弃用（2026-12-12 审查）：本文件是早期 PORT 驱动版，会覆盖 nginx 配置。
+# ★实际启动一律用 deploy/start_all.sh（幂等四端口版，与 /tmp/dsh/start_all.sh 同源）。
+# 保留本文件仅作历史参考，误跑会破坏 WAF 绕过配置。
 # 统一启动：决策台(内部8788) + HARNESS(内部3080) + Nginx(监听$PORT对外)
 cd "$(dirname "$0")"
 PORT="${PORT:-8787}"
