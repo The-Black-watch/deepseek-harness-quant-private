@@ -16,6 +16,7 @@
         "path": "/tmp/dsh/extracted/DSHQuant",
         "title": "DSHQuant",
         "sessionIds": [
+          "session-61e262f0-c3c5-4026-a2ae-0ea365f16319",
           "session-ef18b382-d0de-42dd-9f2c-0b1f438de0e6",
           "session-d63b4686-3bbb-4995-9950-dfccfa2f0f57",
           "session-e2528f62-f2cb-46f8-90b9-5153f94d18a5",
@@ -39,7 +40,7 @@
           "session-af5ad825-a9c5-4d5c-9a33-c5045a19cf92"
         ],
         "createdAt": "2026-12-09T23:48:49.683Z",
-        "updatedAt": "2026-12-12T02:13:26.299Z"
+        "updatedAt": "2026-12-12T04:22:27.296Z"
       }
     }
   }

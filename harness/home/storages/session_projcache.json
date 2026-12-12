@@ -3145,48 +3145,50 @@
         "rows": {
           "sessionStats": {
             "ver": 1,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
-              "turns": 7,
-              "steps": 59,
-              "llmMs": 114795,
-              "toolMs": 108271,
-              "ttftMs": 64758,
-              "ttftSteps": 59,
-              "decodeMs": 50037,
-              "decodeTokens": 15791,
-              "lastTurn": 7,
+              "turns": 8,
+              "steps": 128,
+              "llmMs": 191292,
+              "toolMs": 776075,
+              "ttftMs": 111845,
+              "ttftSteps": 129,
+              "decodeMs": 79447,
+              "decodeTokens": 27935,
+              "lastTurn": 8,
               "openStep": null,
-              "pendingCalls": {}
+              "pendingCalls": {
+                "call_00_6gOfb95MnNITo4jdq50F7846": 1797049282770
+              }
             }
           },
           "title": {
             "ver": 1,
-            "seq": 14356,
+            "seq": 24384,
             "val": "生成所有牛散数据"
           },
           "goal": {
             "ver": 4,
-            "seq": 14356,
+            "seq": 24384,
             "val": null
           },
           "tokenUsage": {
             "ver": 1,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
               "totals": {
-                "uncachedInputTokens": 38826,
-                "outputTokens": 15791,
-                "cacheReadTokens": 1823360,
+                "uncachedInputTokens": 72694,
+                "outputTokens": 27935,
+                "cacheReadTokens": 7270144,
                 "cacheWriteTokens": 0
               },
               "last": {
-                "turn": 7,
-                "step": 1,
+                "turn": 8,
+                "step": 70,
                 "buckets": {
-                  "uncachedInputTokens": 676,
-                  "outputTokens": 610,
-                  "cacheReadTokens": 56448,
+                  "uncachedInputTokens": 156,
+                  "outputTokens": 203,
+                  "cacheReadTokens": 96384,
                   "cacheWriteTokens": 0
                 }
               }
@@ -3194,39 +3196,40 @@
           },
           "contextPressure": {
             "ver": 4,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
-              "surfaceTokens": 31238,
+              "surfaceTokens": 56537,
               "contextWindow": 1000000,
-              "pressureTokens": 57124,
-              "sampledSurfaceTokens": 30984
+              "pressureTokens": 96540,
+              "sampledSurfaceTokens": 56404
             }
           },
           "contextBreakdown": {
             "ver": 2,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
               "systemTokens": 1508,
               "toolsTokens": 6376,
-              "messageTokens": 31238
+              "messageTokens": 56537
             }
           },
           "subagentTiming": {
             "ver": 2,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
               "descriptorSeen": false,
-              "settledMs": 0
+              "settledMs": 0,
+              "pendingTurnStart": 1797048536643
             }
           },
           "subagent": {
             "ver": 2,
-            "seq": 14356,
+            "seq": 24384,
             "val": {}
           },
           "permissions": {
             "ver": 1,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
               "preset": "workspace-write",
               "sandbox": "workspace-write",
@@ -3235,25 +3238,50 @@
           },
           "sessionListMetadata": {
             "ver": 1,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
               "blank": false,
-              "lastPromptAt": 1797047667369
+              "lastPromptAt": 1797048536675
             }
           },
           "imageLimits": {
             "ver": 1,
-            "seq": 14356,
+            "seq": 24384,
             "val": null
           },
           "todos": {
             "ver": 2,
-            "seq": 14356,
-            "val": null
+            "seq": 24384,
+            "val": [
+              {
+                "content": "排查 value 型回撤线配置与 desc 文案不一致，确定 15/18 落地方式",
+                "status": "completed"
+              },
+              {
+                "content": "修复：评分调节导致实际回撤线漂移且 desc 不跟随（value/revalue/quality_gap/breakout）",
+                "status": "completed"
+              },
+              {
+                "content": "排查机会池行业重复问题，确认是否缺去重逻辑",
+                "status": "in_progress"
+              },
+              {
+                "content": "排查 Pitch 卡证据链字段缺失（ROE/现金流等基本面原始值）",
+                "status": "pending"
+              },
+              {
+                "content": "回归验证：API 200 / 页面 / 语法检查",
+                "status": "pending"
+              },
+              {
+                "content": "git 提交",
+                "status": "pending"
+              }
+            ]
           },
           "plan": {
             "ver": 1,
-            "seq": 14356,
+            "seq": 24384,
             "val": {
               "active": false,
               "wanted": null
@@ -4034,6 +4062,118 @@
           "plan": {
             "ver": 1,
             "seq": 2947,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-61e262f0-c3c5-4026-a2ae-0ea365f16319": {
+        "identity": {
+          "createdAt": 1797049346825,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
             "val": {
               "active": false,
               "wanted": null
