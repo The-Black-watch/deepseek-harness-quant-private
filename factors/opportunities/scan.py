@@ -264,6 +264,10 @@ def load_fundamentals(end: str = None) -> pd.DataFrame:
     if q is not None and not q.empty:
         df = df.merge(q[["code6", "gp_margin"]], on="code6", how="left")
         df["gross_margin"] = df["gp_margin"]
+    else:
+        # ★质量库缺失（finance_quality.db 未随迁移带来）→ 补空列，让毛利率因子优雅跳过
+        #   否则下游 fin[["gross_margin"]] 会 KeyError 直接崩（2026-12-12 迁移实测）
+        df["gross_margin"] = float("nan")
     df["code6"] = df["code6"].astype(str)
     return df.set_index("code6")
 
