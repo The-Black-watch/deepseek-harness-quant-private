@@ -14,6 +14,12 @@ if [ ! -e data/cache ] && [ -d data/demo ]; then
   ln -sfn demo data/cache
 fi
 
+# 0.5) 数据契约守护（幂等自愈：指数代码格式 SH.000300 + 最新日 ST 覆盖率）
+#      背景 2026-12-12：迁移数据包曾把指数写成 000300.SH（消费端查 SH.000300 → 择时断链冻结2018）、
+#      最新日 ST 整批丢失（选股 ST 过滤失效）。启动前秒级自检，异常自动回填/改写。
+python3 "$ROOT/data/data_contract_guard.py" --fix > /tmp/dsh/contract_guard.log 2>&1 || \
+    echo "[publish_entry] 数据契约守护报告异常（详见 /tmp/dsh/contract_guard.log）"
+
 # 1) 决策台 8788（绑回环，由 nginx 反代）
 if ! ss -tln 2>/dev/null | grep -q ':8788 '; then
   LWQUANT_CACHE_DIR="$ROOT/data/demo" nohup python3 serve_inner.py 8788 > /tmp/dsh/deck.log 2>&1 &
