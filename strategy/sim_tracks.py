@@ -349,6 +349,8 @@ def live_track() -> dict:
         },
         "note": "实时段（T-2 联动）：真实持仓按最新 qfq 收盘估值；entry_price 未填时 pnl=None（审批时未录成交价，"
                 "可按 T+1 开盘回填）；盈亏为持仓浮盈，未计手续费",
+        # ★2026-12-12 体检：与 /api/live/holdings.pnl 口径统一说明
+        "pnl_basis": "持仓浮盈（last/entry-1，未扣手续费/印花税）；与回测净收益口径不同（回测万2.6佣金+卖出千1印花税）",
     }
     LIVE_OUT = BASE / "logs" / "sim_tracks_live.json"
     LIVE_OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")

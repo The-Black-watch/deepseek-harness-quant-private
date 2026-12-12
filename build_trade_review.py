@@ -7,13 +7,17 @@
 import sqlite3, json, glob, os
 from collections import defaultdict
 from datetime import datetime, date
+from pathlib import Path
 
 from analyze_picks import compute_profile
 
-UP = "/root/uploads/"
-OUT = "/tmp/dsh/extracted/DSHQuant/output"
-BARS = "/tmp/dsh/extracted/DSHQuant/data/demo/bars.db"
-MISC = "/tmp/dsh/extracted/DSHQuant/data/demo/misc.db"
+# ★2026-12-12 体检修复：原硬编码旧环境路径 /tmp/dsh/extracted/DSHQuant，
+#   迁移后失效。改为基于脚本所在目录（仓库根）相对定位；上传目录可用环境变量覆盖。
+BASE = Path(__file__).resolve().parent
+UP = os.environ.get("TRADE_UPLOAD_DIR", "/root/uploads/")
+OUT = str(BASE / "output")
+BARS = str(BASE / "data" / "demo" / "bars.db")
+MISC = str(BASE / "data" / "demo" / "misc.db")
 
 def log(m): print(f"[{time.strftime('%H:%M:%S')}] {m}", flush=True)
 import time

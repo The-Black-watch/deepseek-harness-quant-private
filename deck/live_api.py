@@ -425,16 +425,23 @@ def live_holdings() -> dict:
         deg_add('持仓类型降权标注', _deg_e)
     # ★2026-08-12 百轮后#119：持仓名称/行业补全（portfolio 无 name/industry 字段——
     #   stock_basic 匹配；名称缺失曾导致持仓显示为裸 code）
+    # ★2026-12-12 体检修复：原逻辑把 industry 补全塞在"名称缺失"的 if 里，
+    #   若持仓已带 name（恢复的 seed 文件常见）则 industry 永不填充 → 行业敞口全"未知"。
+    #   拆成两个独立条件：name 缺失补 name，industry 缺失补 industry，互不依赖。
     try:
         import sqlite3 as _sq
         _con = ro_connect("data/cache/stock_basic.db", timeout=3)
         for _p in pf.get("positions", []):
             _c = _p.get("code", "")
-            if not _p.get("name") or _p["name"] == _c:
+            _need_name = (not _p.get("name") or _p["name"] == _c)
+            _need_ind = not _p.get("industry")
+            if _need_name or _need_ind:
                 _r = _con.execute("SELECT name, industry FROM stock_basic WHERE code=?", (_c,)).fetchone()
                 if _r:
-                    _p["name"] = _r[0] or _c
-                    _p["industry"] = _r[1]
+                    if _need_name:
+                        _p["name"] = _r[0] or _c
+                    if _need_ind:
+                        _p["industry"] = _r[1] or ""
         _con.close()
     except Exception as _deg_e:
         deg_add('持仓名称/行业补全(stock_basic)', _deg_e)
@@ -583,6 +590,10 @@ def portfolio_pnl() -> dict:
         "total_value": round(total_val, 2) if total_val else None,
         "total_ret": round(total_ret, 4) if total_ret is not None else None,
         "rows": rows,
+        # ★2026-12-12 体检：统一收益口径说明（与 strategy/sim_tracks.py 浮盈口径一致）
+        "pnl_basis": "持仓浮盈（last/entry-1，未扣买卖手续费/印花税）；与回测净收益口径不同，回测按万2.6佣金+卖出千1印花税计",
+        "backtest_commission": 0.00026,
+        "backtest_stamp_tax": 0.001,
     }
 
 
@@ -2241,7 +2252,8 @@ def live_factor_ranking() -> dict:
         except Exception:
             perf = {}
         out["config"] = {"backtest_w": backtest_w, "live_w": live_w, "min_live_samples": min_live,
-                         "live_strong_boost": boost, "note": "综合排名分=回测排名×(1-实测权重)+实战排名×实测权重；实测权重=live_w×min(1,pitch样本/min_live_samples)"}
+                         "live_valid_min_samples": max(30, int(min_live)),
+                         "live_strong_boost": boost, "note": "综合排名分=回测排名×(1-实测权重)+实战排名×实测权重；实测权重=live_w×min(1,pitch样本/min_live_samples)。样本不足(T+5未到期且pitch<下限)的因子 live_eff 强制 0，只用回测排名，避免相同T+1均值造成实战排名失真"}
         # 3. 回测 ICIR120（factor_health）
         try:
             from factors.risk.factor_risk import load_health
@@ -2305,12 +2317,22 @@ def live_factor_ranking() -> dict:
                 }
             except Exception:
                 pass
+        # ★2026-12-12 体检修复：实战样本充分性门槛。当前 pitch 仅 ~21 条、T+5 全未到期，
+        #   5 个因子拿到完全相同的 T+1 均值 → 实战排名无区分度却参与加权 → 因子优选失真。
+        #   判定：T+5 已完成(n_done_t5>0) 或 pitch 样本 ≥ 阈值(min_live) 才算"实战有效"；
+        #   否则只用 T+1 展示但不参与实战排名（live_rank 留空 → composite 走纯回测）。
+        _LIVE_MIN_SAMPLES = max(30, int(min_live))  # 实战样本下限：至少 30 条
         rows = []
         for f, icir in health.items():
             p = _perf_for(f)
             n = p.get("n", 0)
             live_metric = p.get("t5") if p.get("t5") is not None else p.get("t1")  # 优先 T+5，未到期用 T+1
+            _n_t5 = p.get("n_done_t5", 0) or (len(p.get("t5s") or []))
+            # 实战有效性：T+5 有完成样本 或 pitch 样本量达下限，二者满足其一才算有效
+            _live_valid = bool((p.get("t5") is not None) or (n >= _LIVE_MIN_SAMPLES))
             rows.append({"factor": f, "icir120": icir, "abs_icir": abs(icir),
+                         "n_done_t5": _n_t5, "live_valid": _live_valid,
+                         "live_insufficient": (not _live_valid) and n > 0,
                          "icir120_chg": (_meta.get(f) or {}).get("icir_chg"),
                          "status": (_meta.get(f) or {}).get("status"),
                          "category": (_meta.get(f) or {}).get("category"),
@@ -2323,13 +2345,16 @@ def live_factor_ranking() -> dict:
         # 回测排名（|ICIR120| 降序 → 排名 1=最强，方向已由健康表归一化）
         rows.sort(key=lambda x: -x["abs_icir"])
         for i, r in enumerate(rows): r["bt_rank"] = i + 1
-        # 实战排名（live_metric 降序，仅有 pitch 样本的因子）
-        live_rows = [r for r in rows if r["n_pitch"] > 0]
+        # 实战排名（live_metric 降序，仅"实战有效"的因子参与——样本不足者不进实战排名）
+        live_rows = [r for r in rows if r["n_pitch"] > 0 and r.get("live_valid")]
         live_rows.sort(key=lambda x: -(x["live_metric"] if x["live_metric"] is not None else -9))
         for i, r in enumerate(live_rows): r["live_rank"] = i + 1
-        # 综合排名分
+        # 综合排名分（样本不足的因子 live_eff 强制 0 → 纯回测排名，不失真）
         for r in rows:
-            r["live_eff"] = round(live_w * min(1.0, r["n_pitch"] / max(1.0, min_live)), 3)
+            if not r.get("live_valid"):
+                r["live_eff"] = 0.0
+            else:
+                r["live_eff"] = round(live_w * min(1.0, r["n_pitch"] / max(1.0, min_live)), 3)
             bt_rank = r["bt_rank"]
             lv_rank = r["live_rank"]
             if lv_rank is None:
@@ -2912,8 +2937,13 @@ def live_timing_dash() -> dict:
                              key=os.path.getmtime):
                 try:
                     _cj = json.loads(Path(_f).read_text(encoding="utf-8"))
-                    if _cj.get("crowding_pctile_252") is not None:
-                        _chs.append(round(float(_cj["crowding_pctile_252"]), 4))
+                    # ★2026-12-12 体检修复：本地拥挤度产出用 pctile 字段（旧环境写 crowding_pctile_252），
+                    #   两种命名都兼容，避免本地有数据却读不到。
+                    _pv = _cj.get("pctile")
+                    if _pv is None:
+                        _pv = _cj.get("crowding_pctile_252")
+                    if _pv is not None:
+                        _chs.append(round(float(_pv), 4))
                 except Exception:
                     continue
             if _chs:

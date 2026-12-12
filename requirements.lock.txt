@@ -1,0 +1,22 @@
+# DeepSeek HARNESS Quant · 已验证依赖锁文件
+# 生成时间：2026-12-12 · Python 3.11.1 (pyenv)
+# 本文件固化当前环境实测可用的版本组合，迁移后优先用它安装以保证可复现：
+#   python3 -m pip install -r requirements.lock.txt
+# ★重要：必须用项目自身的 pyenv pip（python3 -m pip），不要用系统 pip（PEP 668 限制，
+#   且系统 debian numpy 与本项目 numpy 2.x 冲突，会导致 py7zr 等包装不上）。
+# 若某个包在特定环境装不上，回退到 requirements.txt 的下限约束版本。
+
+baostock==0.9.4
+akshare==1.20.39
+tushare==1.4.29
+backtrader==1.9.78.123
+vectorbt==1.2.2
+quantstats==0.0.86
+numpy==2.4.6
+scipy==1.17.1
+py7zr==1.1.4
+pandas==3.1.0
+pyyaml==6.0.3
+matplotlib==3.10.9
+zstandard==0.26.0
+requests==2.34.2

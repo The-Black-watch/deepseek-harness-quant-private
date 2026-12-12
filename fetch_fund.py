@@ -9,15 +9,19 @@
   python3 fetch_fund.py misc                  # 指数+北向+龙虎榜+分红
 """
 import os, sys, time, json, sqlite3
+from pathlib import Path
 # 清代理（直连更稳）
 for _k in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"]:
     os.environ.pop(_k, None)
 os.environ.setdefault("NO_PROXY", "*")
 
-BARS_DB = "/tmp/dsh/extracted/DSHQuant/data/demo/bars.db"
-FIN_DB = "/tmp/dsh/extracted/DSHQuant/data/demo/finance.db"
-MISC_DB = "/tmp/dsh/extracted/DSHQuant/data/demo/misc.db"
-OUT_DIR = "/tmp/dsh/extracted/DSHQuant/output"
+# ★2026-12-12 体检修复：原硬编码旧环境绝对路径 /tmp/dsh/extracted/DSHQuant，
+#   迁移后不存在导致脚本失效。改为基于脚本所在目录（仓库根）相对定位。
+BASE = Path(__file__).resolve().parent
+BARS_DB = str(BASE / "data" / "demo" / "bars.db")
+FIN_DB = str(BASE / "data" / "demo" / "finance.db")
+MISC_DB = str(BASE / "data" / "demo" / "misc.db")
+OUT_DIR = str(BASE / "output")
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
