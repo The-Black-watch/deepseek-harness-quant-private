@@ -1714,6 +1714,39 @@ def compute_factors(px: pd.DataFrame, vx: pd.DataFrame, fin: pd.DataFrame,
         # 估值接口失败时无此列 → KeyError；补 NaN 占位使触发安全降级
         f["pb"] = np.nan
         f["pe_ttm"] = np.nan
+    # ★★2026-12-12 修复：total_mv 全为 NULL → 全员误判「小盘」
+    #   根因：finance.db valuation 的 total_mv 列 5221 行**全空**（数据源未落该列），
+    #   而 f["total_mv_yi"] = fillna(0)/10000 = 0 → size_tier_of(0) = "小盘"，
+    #   后果：① 市值档配额失效（TIER_SLOTS 大盘2/中盘2/小盘1 全部挤进小盘，只剩 1 个名额）
+    #        ② 小盘股禁止 ⚡express 直通 → 强因子直通路径永久失效
+    #        ③ 同一行业股票无容量约束地霸榜（牛散实测：铝链 3 只 + 有色 8 只占满前 30）
+    #   修复：total_mv 缺失时用 hist_mv.circ_mv（月频流通市值，单位亿）兜底。
+    try:
+        _mv_vals = f.get("total_mv_yi")
+        _n_mv = int((_mv_vals > 0).sum()) if _mv_vals is not None else 0
+        if _n_mv < len(f) * 0.5:      # 过半缺失 → 启用 hist_mv 兜底
+            from data.db import ro_connect as _ro
+            _hcon = _ro(str(BASE / "data" / "cache" / "hist_mv.db"), timeout=5)
+            _hrow = _hcon.execute("SELECT MAX(month) FROM hist_mv").fetchone()
+            _hmonth = _hrow[0] if _hrow else None
+            _hmv = {}
+            if _hmonth:
+                _hmv = dict(_hcon.execute(
+                    "SELECT code, circ_mv FROM hist_mv WHERE month=?", (_hmonth,)).fetchall())
+            _hcon.close()
+            if _hmv:
+                _series = pd.Series(_hmv, dtype="float64")
+                _series.index.name = "code"
+                _fill = f.index.to_series().map(_series).fillna(0.0)
+                f["total_mv_yi"] = np.where((f["total_mv_yi"] > 0), f["total_mv_yi"], _fill)
+                # ★2026-12-12 全面审查修复：原写法 (f.get("total_mv_yi") or 0) 对 Series 用 or
+                #   → "truth value of a Series is ambiguous" 异常 → 整个兜底块进 except，
+                #   兜底已生效但 mv_src 永远不会被写、日志误报"跳过"
+                f["mv_src"] = np.where(f["total_mv_yi"] > 0, "valuation", "hist_mv")
+                print(f"  [市值兜底] valuation.total_mv 缺失 {len(f) - _n_mv}/{len(f)} → "
+                      f"用 hist_mv.circ_mv({_hmonth}) 补 {int((_fill > 0).sum())} 只")
+    except Exception as _e:
+        print(f"  [市值兜底] 跳过（{str(_e)[:60]}）")
     # 行业
     f = f.join(basic[["name", "industry"]], how="left")
     f["industry"] = f["industry"].fillna("未知")

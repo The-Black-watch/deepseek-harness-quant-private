@@ -39,13 +39,15 @@ TYPE_STOP_CONFIG = {
         "stop_loss_pct": None,
         "time_stop_weeks": 26,           # 6 个月估值未修复 → 时间止损
         "time_stop_min_gain": 0.0,       # 6 月涨幅 <0% 卖出
-        "max_drawdown_pct": 0.15,        # 可选兜底保护线（默认关，仅极端破位触发）
+        "max_drawdown_pct": 0.15,        # 兜底保护线（评分≥80 时按 1.2 倍放宽至 18%，见 type_stop_plan）
         "trailing_ma": None,
         "logic_fail_rules": [
             {"name": "财务证伪", "rule": "下期财报 ROE 转负（<0）", "action": "立即卖出"},
             {"name": "估值陷阱", "rule": "PB 继续走低但 ROE 同时恶化", "action": "卖出"},
         ],
-        "desc": "财务证伪/估值陷阱触发即离场 · 6 个月未修复离场 · 回撤超 15% 离场",
+        # ★2026-12-12 修复：desc 曾写死「回撤超 15%」，但评分≥80 时实际放宽到 18% → 文案与实际条款不符
+        #   {dd} 占位符由 type_stop_plan 按最终生效值填充；本字段仅作类型级模板说明
+        "desc": "财务证伪/估值陷阱触发即离场 · 6 个月未修复离场 · 回撤超 {dd} 离场",
     },
     "revalue": {
         # ★2026-08-10 B-9.1 P2 落地：删 7% 硬止损（低频重估逻辑，M3 矩阵=逻辑止损为主；P6 实证止损无增益）
@@ -58,7 +60,7 @@ TYPE_STOP_CONFIG = {
             {"name": "业绩证伪", "rule": "下期净利同比 <20%（增速掉头；B-8 后升级 SUE<0）", "action": "立即卖出"},
             {"name": "估值兑现", "rule": "PE 分位 >80%（重估到位）", "action": "止盈卖出"},
         ],
-        "desc": "业绩证伪触发即离场 · 估值兑现止盈 · 13 周未兑现离场 · 回撤超 12% 离场",
+        "desc": "业绩证伪触发即离场 · 估值兑现止盈 · 13 周未兑现离场 · 回撤超 {dd} 离场",
     },
     "quality_gap": {
         # ★2026-08-10 实证修正（外包 Ablation：夏普 0.65→-0.89）：
@@ -72,7 +74,9 @@ TYPE_STOP_CONFIG = {
             {"name": "质量破位", "rule": "ROE 跌破 10%（年化）", "action": "卖出"},
             {"name": "现金流恶化", "rule": "CFO/净利润 <0（利润无现金支撑）", "action": "卖出"},
         ],
-        "desc": "质量破位（ROE<10%/现金流恶化）触发即离场 · 26 周未修复离场 · 回撤超 20% 离场",
+        # ★2026-12-12 修复：max_drawdown_pct=None（不设回撤线），但 desc 却写「回撤超 20% 离场」→
+        #   等于告诉用户有一条根本不生效的止损线。文案与条款对齐（无回撤线就不提回撤）。
+        "desc": "质量破位（ROE<10%/现金流恶化）触发即离场 · 26 周未修复离场（本类型不设回撤保护线）",
     },
     "pv_consensus": {
         # ★2026-08-10 实证修正（外包 Ablation：夏普 0.40→-1.38，回撤 -28%→-48%）：
@@ -120,7 +124,8 @@ TYPE_STOP_CONFIG = {
             {"name": "坟包形态", "rule": "近30日 尖顶+连阴+平底（FS-1）", "action": "30日黑名单"},
             {"name": "无量突破", "rule": "突破日量<1.5×5日均量（FS-12）", "action": "不入池"},
         ],
-        "desc": "强制 10% 最大回撤 + 突破点下方 8% + 假突破三级退出（预警→清仓→确认）+ 防猎杀",
+        # ★2026-12-12 修复：原写死「强制 10% 最大回撤」，评分≥80 实际放宽到 12% → 改用 {dd} 动态填充
+        "desc": "强制 {dd} 最大回撤 + 突破点下方 8% + 假突破三级退出（预警→清仓→确认）+ 防猎杀",
     },
     "reversal": {
         # ★2026-08-10 实证修正（外包 Ablation：猎杀率 40% 最高——反转买超跌，7% 正好打在洗盘区）
@@ -188,7 +193,22 @@ def type_stop_plan(otype: str, score: float = None) -> dict:
             plan["max_drawdown_pct"] = round(plan["max_drawdown_pct"] * 1.2, 2)
         elif score < 65:
             plan["max_drawdown_pct"] = round(plan["max_drawdown_pct"] * 0.85, 2)
+    # ★2026-12-12 修复：desc 里的回撤百分比按【最终生效值】填充，杜绝"文案 15% / 条款 18%"错位
+    #   根因：score≥80 把 value 的 0.15 放宽到 0.18，但 desc 是写死字符串不跟随 → 4 位牛散按 15% 算赔率却实际 18%。
+    plan["desc"] = _fill_desc(plan.get("desc") or "", plan)
     return plan
+
+
+def _fill_desc(desc: str, plan: dict) -> str:
+    """把 desc 模板里的 {dd} 换成实际生效回撤线；无回撤线则移除该分句（不留空洞）"""
+    if "{dd}" not in desc:
+        return desc
+    mdd = plan.get("max_drawdown_pct")
+    if mdd is None:
+        # 无回撤线 → 丢掉「· 回撤超 {dd} 离场」整段，避免宣称一条不存在的止损
+        parts = [p for p in desc.split(" · ") if "{dd}" not in p]
+        return " · ".join(parts)
+    return desc.replace("{dd}", f"{mdd:.0%}")
 
 
 if __name__ == "__main__":

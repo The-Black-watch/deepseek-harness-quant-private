@@ -98,8 +98,11 @@ def fetch_day(pro, trade_date: str):
         f_basic = _ex.submit(lambda: _call(pro.daily_basic, trade_date=trade_date, fields="ts_code,is_st,turnover_rate"))
         try:
             df = f_d.result()
-        except Exception:
+        except Exception as _e:
             df = None
+            # ★2026-12-12 修复误报：调用异常（token 缺失/网络错）不能吞成"无数据"
+            global FETCH_DAY_ERR
+            FETCH_DAY_ERR = f"daily 调用失败: {str(_e)[:150]}"
         try:
             af_t = f_aft.result() if f_aft else None
             af_p = f_afp.result() if f_afp else None
