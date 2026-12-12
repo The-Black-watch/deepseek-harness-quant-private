@@ -1,0 +1,3396 @@
+{
+  "unit": {
+    "name": "session_projcache",
+    "version": 3
+  },
+  "global": null,
+  "tables": {
+    "sessions": {
+      "session-af5ad825-a9c5-4d5c-9a33-c5045a19cf92": {
+        "identity": {
+          "createdAt": 1796860133161,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 26501,
+            "val": {
+              "turns": 3,
+              "steps": 47,
+              "llmMs": 126216,
+              "toolMs": 24189,
+              "ttftMs": 23809,
+              "ttftSteps": 47,
+              "decodeMs": 102407,
+              "decodeTokens": 28256,
+              "lastTurn": 3,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 26501,
+            "val": "确认 DSHQuant 项目与行情数据"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 26501,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 26501,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 57782,
+                "outputTokens": 28256,
+                "cacheReadTokens": 2027136,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 3,
+                "step": 5,
+                "buckets": {
+                  "uncachedInputTokens": 678,
+                  "outputTokens": 721,
+                  "cacheReadTokens": 78080,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 26501,
+            "val": {
+              "surfaceTokens": 51872,
+              "contextWindow": 1000000,
+              "pressureTokens": 78758,
+              "sampledSurfaceTokens": 51472
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 26501,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 51872
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 26501,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 26501,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 26501,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 26501,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796860321475
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 26501,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 26501,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 26501,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-43748dc4-0bcc-4f7a-802e-252f829898f4": {
+        "identity": {
+          "createdAt": 1796860417913,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-0239a91e-687c-48ec-a0a4-15dbf5187afc": {
+        "identity": {
+          "createdAt": 1796861575126,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 34,
+            "val": {
+              "turns": 1,
+              "steps": 1,
+              "llmMs": 415,
+              "toolMs": 0,
+              "ttftMs": 365,
+              "ttftSteps": 1,
+              "decodeMs": 50,
+              "decodeTokens": 13,
+              "lastTurn": 1,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 34,
+            "val": "确认消息接收测试"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 34,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 34,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 1700,
+                "outputTokens": 13,
+                "cacheReadTokens": 7296,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 1,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 1700,
+                  "outputTokens": 13,
+                  "cacheReadTokens": 7296,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 34,
+            "val": {
+              "surfaceTokens": 933,
+              "contextWindow": 1000000,
+              "pressureTokens": 8996,
+              "sampledSurfaceTokens": 920
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 34,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 933
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 34,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 34,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 34,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 34,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796861580309
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 34,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 34,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 34,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-8b01b941-d7b0-4784-90c8-ca27f4c90f6f": {
+        "identity": {
+          "createdAt": 1796861638869,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 260,
+            "val": {
+              "turns": 1,
+              "steps": 1,
+              "llmMs": 2690,
+              "toolMs": 0,
+              "ttftMs": 1787,
+              "ttftSteps": 2,
+              "decodeMs": 903,
+              "decodeTokens": 259,
+              "lastTurn": 1,
+              "openStep": null,
+              "pendingCalls": {
+                "call_00_T4oF9KZu7pzL7slOCmjd3830": 1796862715276
+              }
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 260,
+            "val": "回复一个字好"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 260,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 260,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 1859,
+                "outputTokens": 259,
+                "cacheReadTokens": 16128,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 165,
+                  "outputTokens": 257,
+                  "cacheReadTokens": 8832,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 260,
+            "val": {
+              "surfaceTokens": 1114,
+              "contextWindow": 1000000,
+              "pressureTokens": 8997,
+              "sampledSurfaceTokens": 935
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 260,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 1114
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 260,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0,
+              "pendingTurnStart": 1796862713116
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 260,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 260,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 260,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796862713138
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 260,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 260,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 260,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-54a00229-4ce8-4775-aecc-ab3fb0d8f738": {
+        "identity": {
+          "createdAt": 1796870288126,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 3401,
+            "val": {
+              "turns": 1,
+              "steps": 11,
+              "llmMs": 19625,
+              "toolMs": 1038,
+              "ttftMs": 6527,
+              "ttftSteps": 11,
+              "decodeMs": 13098,
+              "decodeTokens": 3781,
+              "lastTurn": 1,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 3401,
+            "val": "AI助手当前状态查询"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 3401,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 3401,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 6530,
+                "outputTokens": 3781,
+                "cacheReadTokens": 146304,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 1,
+                "step": 11,
+                "buckets": {
+                  "uncachedInputTokens": 245,
+                  "outputTokens": 1019,
+                  "cacheReadTokens": 17024,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 3401,
+            "val": {
+              "surfaceTokens": 7001,
+              "contextWindow": 1000000,
+              "pressureTokens": 17269,
+              "sampledSurfaceTokens": 6472
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 3401,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 7001
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 3401,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 3401,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 3401,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 3401,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796878752827
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 3401,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 3401,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 3401,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-e60b69d1-93a8-4742-811a-daba14354ca6": {
+        "identity": {
+          "createdAt": 1796875670658,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2559,
+            "val": {
+              "turns": 1,
+              "steps": 7,
+              "llmMs": 15049,
+              "toolMs": 747,
+              "ttftMs": 5224,
+              "ttftSteps": 7,
+              "decodeMs": 9825,
+              "decodeTokens": 2844,
+              "lastTurn": 1,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2559,
+            "val": "AI助手当前状态查询"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2559,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2559,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 8882,
+                "outputTokens": 2844,
+                "cacheReadTokens": 95232,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 1,
+                "step": 7,
+                "buckets": {
+                  "uncachedInputTokens": 246,
+                  "outputTokens": 785,
+                  "cacheReadTokens": 17536,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2559,
+            "val": {
+              "surfaceTokens": 6908,
+              "contextWindow": 1000000,
+              "pressureTokens": 17782,
+              "sampledSurfaceTokens": 6528
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2559,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 6908
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2559,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2559,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2559,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2559,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796877926922
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2559,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2559,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2559,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-b3858b8a-9af6-4cce-8b69-6728e0d9ba4a": {
+        "identity": {
+          "createdAt": 1796877747600,
+          "cwd": "/tmp/dsh/extracted/DSHQuant/harness"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-9a714fc1-141b-4832-8a9a-d4e6b951ce5b": {
+        "identity": {
+          "createdAt": 1796885843711,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 52,
+            "val": {
+              "turns": 1,
+              "steps": 1,
+              "llmMs": 639,
+              "toolMs": 0,
+              "ttftMs": 493,
+              "ttftSteps": 1,
+              "decodeMs": 146,
+              "decodeTokens": 30,
+              "lastTurn": 1,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 52,
+            "val": "AI助手当前状态汇报"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 52,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 52,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 1697,
+                "outputTokens": 30,
+                "cacheReadTokens": 7296,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 1,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 1697,
+                  "outputTokens": 30,
+                  "cacheReadTokens": 7296,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 52,
+            "val": {
+              "surfaceTokens": 943,
+              "contextWindow": 1000000,
+              "pressureTokens": 8993,
+              "sampledSurfaceTokens": 919
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 52,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 943
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 52,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 52,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 52,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 52,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796908456114
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 52,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 52,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 52,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-fbfe8d84-8cf2-466a-abab-ec25e82bc113": {
+        "identity": {
+          "createdAt": 1796900446278,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 359042,
+            "val": {
+              "turns": 12,
+              "steps": 710,
+              "llmMs": 1965871,
+              "toolMs": 2872262,
+              "ttftMs": 643091,
+              "ttftSteps": 711,
+              "decodeMs": 1322780,
+              "decodeTokens": 383461,
+              "lastTurn": 12,
+              "openStep": null,
+              "pendingCalls": {
+                "call_00_taas67XLTkm2Syet5aam0494": 1796916808613
+              }
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 359042,
+            "val": "测试"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 359042,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 359042,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 695707,
+                "outputTokens": 383461,
+                "cacheReadTokens": 171986816,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 12,
+                "step": 50,
+                "buckets": {
+                  "uncachedInputTokens": 793,
+                  "outputTokens": 361,
+                  "cacheReadTokens": 126208,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 359042,
+            "val": {
+              "surfaceTokens": 105202,
+              "contextWindow": 1000000,
+              "pressureTokens": 127001,
+              "sampledSurfaceTokens": 104895
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 359042,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 105202
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 359042,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0,
+              "pendingTurnStart": 1796916613483
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 359042,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 359042,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 359042,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796916613607
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 359042,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 359042,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 359042,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-baac08e6-f97a-46d3-86bc-2ba4bfd0f83f": {
+        "identity": {
+          "createdAt": 1796916886679,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 18155,
+            "val": {
+              "turns": 8,
+              "steps": 72,
+              "llmMs": 106591,
+              "toolMs": 75612,
+              "ttftMs": 41752,
+              "ttftSteps": 73,
+              "decodeMs": 64839,
+              "decodeTokens": 20359,
+              "lastTurn": 8,
+              "openStep": null,
+              "pendingCalls": {
+                "call_00_anIjkLeBAjXKO7QQP4uS5666": 1796920230732
+              }
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 18155,
+            "val": "历史会话丢失问题"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 18155,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 18155,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 45287,
+                "outputTokens": 20359,
+                "cacheReadTokens": 2976768,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 9,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 146,
+                  "outputTokens": 242,
+                  "cacheReadTokens": 65408,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 18155,
+            "val": {
+              "surfaceTokens": 39834,
+              "contextWindow": 1000000,
+              "pressureTokens": 65554,
+              "sampledSurfaceTokens": 39699
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 18155,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 39834
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 18155,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0,
+              "pendingTurnStart": 1796920229093
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 18155,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 18155,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 18155,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796920229116
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 18155,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 18155,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 18155,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "f8e39148-0ec5-4e07-807d-4855213e29d8": {
+        "identity": {
+          "createdAt": 1796920089955,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2688,
+            "val": {
+              "turns": 2,
+              "steps": 3,
+              "llmMs": 13655,
+              "toolMs": 21,
+              "ttftMs": 1376,
+              "ttftSteps": 3,
+              "decodeMs": 12279,
+              "decodeTokens": 2673,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2688,
+            "val": "【任务】你是「炒股养家」主"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2688,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2688,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 3474,
+                "outputTokens": 2673,
+                "cacheReadTokens": 9344,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 137,
+                  "outputTokens": 946,
+                  "cacheReadTokens": 4864,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2688,
+            "val": {
+              "surfaceTokens": 2336,
+              "contextWindow": 1000000,
+              "pressureTokens": 5001,
+              "sampledSurfaceTokens": 1671
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2688,
+            "val": {
+              "systemTokens": 1653,
+              "toolsTokens": 195,
+              "messageTokens": 2336
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2688,
+            "val": {
+              "descriptorSeen": true,
+              "settledMs": 13787
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2688,
+            "val": {
+              "identity": {
+                "mode": "continuable",
+                "label": "牛散·chaoguyangjia",
+                "seq": 0
+              }
+            }
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2688,
+            "val": {
+              "preset": null,
+              "sandbox": "workspace-write",
+              "approval": "never"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2688,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796920098307
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2688,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2688,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2688,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-3ab56fc7-4013-49eb-9cca-d44c246e5792": {
+        "identity": {
+          "createdAt": 1796927698774,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-9b931ed1-6f22-4cfa-b9f2-9b9e671bc16c": {
+        "identity": {
+          "createdAt": 1796944541160,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2928,
+            "val": {
+              "turns": 1,
+              "steps": 10,
+              "llmMs": 14929,
+              "toolMs": 993,
+              "ttftMs": 3179,
+              "ttftSteps": 10,
+              "decodeMs": 11750,
+              "decodeTokens": 3319,
+              "lastTurn": 1,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2928,
+            "val": "当前买谁投资决策"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2928,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2928,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 16906,
+                "outputTokens": 3319,
+                "cacheReadTokens": 148096,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 1,
+                "step": 10,
+                "buckets": {
+                  "uncachedInputTokens": 705,
+                  "outputTokens": 1280,
+                  "cacheReadTokens": 24960,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2928,
+            "val": {
+              "surfaceTokens": 11754,
+              "contextWindow": 1000000,
+              "pressureTokens": 25665,
+              "sampledSurfaceTokens": 11196
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2928,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 11754
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2928,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2928,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2928,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2928,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796949039866
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2928,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2928,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2928,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-b2c86489-3a5c-4897-a730-1f2373e3ca87": {
+        "identity": {
+          "createdAt": 1796957361793,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-66727045-961f-4b1f-b896-31b10de1e089": {
+        "identity": {
+          "createdAt": 1796961502085,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-cf448874-f099-464c-9c9d-62445488bc22": {
+        "identity": {
+          "createdAt": 1796963321759,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-5b0f170c-d7c5-40fa-8d6c-4a768afbfb0d": {
+        "identity": {
+          "createdAt": 1796973427127,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-6050203c-42a5-4410-85eb-ffad30d76ed8": {
+        "identity": {
+          "createdAt": 1796981325861,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-f1de4f35-9bd9-4c5c-9f16-a361a83b3f1e": {
+        "identity": {
+          "createdAt": 1796982015367,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-c4ba5ae2-b9fe-41fa-b73d-1fed46be4e47": {
+        "identity": {
+          "createdAt": 1796990254900,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 5245,
+            "val": {
+              "turns": 6,
+              "steps": 8,
+              "llmMs": 32536,
+              "toolMs": 0,
+              "ttftMs": 3774,
+              "ttftSteps": 8,
+              "decodeMs": 28762,
+              "decodeTokens": 5145,
+              "lastTurn": 6,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 5245,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 5245,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 5245,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 7644,
+                "outputTokens": 5145,
+                "cacheReadTokens": 103296,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 6,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 915,
+                  "outputTokens": 488,
+                  "cacheReadTokens": 17280,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 5245,
+            "val": {
+              "surfaceTokens": 5874,
+              "contextWindow": 1000000,
+              "pressureTokens": 18195,
+              "sampledSurfaceTokens": 5662
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 5245,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 5874
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 5245,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 5245,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 5245,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 5245,
+            "val": {
+              "blank": false,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 5245,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 5245,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 5245,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "14e9d1d5-3eae-4d2b-9941-28518f1cbaab": {
+        "identity": {
+          "createdAt": 1796994241238,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 760,
+            "val": {
+              "turns": 2,
+              "steps": 2,
+              "llmMs": 5231,
+              "toolMs": 0,
+              "ttftMs": 946,
+              "ttftSteps": 2,
+              "decodeMs": 4285,
+              "decodeTokens": 726,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 760,
+            "val": "【任务】你是「林园」主观选"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 760,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 760,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 3478,
+                "outputTokens": 726,
+                "cacheReadTokens": 3072,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 550,
+                  "outputTokens": 171,
+                  "cacheReadTokens": 2944,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 760,
+            "val": {
+              "surfaceTokens": 1120,
+              "contextWindow": 1000000,
+              "pressureTokens": 3494,
+              "sampledSurfaceTokens": 1039
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 760,
+            "val": {
+              "systemTokens": 1646,
+              "toolsTokens": 195,
+              "messageTokens": 1120
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 760,
+            "val": {
+              "descriptorSeen": true,
+              "settledMs": 5411
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 760,
+            "val": {
+              "identity": {
+                "mode": "continuable",
+                "label": "牛散·linyuan",
+                "seq": 0
+              }
+            }
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 760,
+            "val": {
+              "preset": null,
+              "sandbox": "workspace-write",
+              "approval": "never"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 760,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796994245340
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 760,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 760,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 760,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "35867b57-e5a7-4517-bf12-d7377aff8532": {
+        "identity": {
+          "createdAt": 1796994322259,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 4759,
+            "val": {
+              "turns": 2,
+              "steps": 3,
+              "llmMs": 25745,
+              "toolMs": 34,
+              "ttftMs": 1619,
+              "ttftSteps": 3,
+              "decodeMs": 24126,
+              "decodeTokens": 4742,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 4759,
+            "val": "【任务】你是「章盟主」主观"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 4759,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 4759,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 4607,
+                "outputTokens": 4742,
+                "cacheReadTokens": 11520,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 251,
+                  "outputTokens": 2073,
+                  "cacheReadTokens": 6272,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 4759,
+            "val": {
+              "surfaceTokens": 3619,
+              "contextWindow": 1000000,
+              "pressureTokens": 6523,
+              "sampledSurfaceTokens": 2623
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 4759,
+            "val": {
+              "systemTokens": 1649,
+              "toolsTokens": 195,
+              "messageTokens": 3619
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 4759,
+            "val": {
+              "descriptorSeen": true,
+              "settledMs": 25939
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 4759,
+            "val": {
+              "identity": {
+                "mode": "continuable",
+                "label": "牛散·zhangmengzhu",
+                "seq": 0
+              }
+            }
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 4759,
+            "val": {
+              "preset": null,
+              "sandbox": "workspace-write",
+              "approval": "never"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 4759,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796994335847
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 4759,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 4759,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 4759,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "3135e8b2-2933-40d1-85e1-4216afcac5f8": {
+        "identity": {
+          "createdAt": 1796994357825,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 4559,
+            "val": {
+              "turns": 2,
+              "steps": 4,
+              "llmMs": 23530,
+              "toolMs": 64,
+              "ttftMs": 2705,
+              "ttftSteps": 4,
+              "decodeMs": 20825,
+              "decodeTokens": 4559,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 4559,
+            "val": "【任务】你是「方法论·牛散"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 4559,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 4559,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 4422,
+                "outputTokens": 4559,
+                "cacheReadTokens": 19712,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 2,
+                "buckets": {
+                  "uncachedInputTokens": 256,
+                  "outputTokens": 556,
+                  "cacheReadTokens": 7680,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 4559,
+            "val": {
+              "surfaceTokens": 3568,
+              "contextWindow": 1000000,
+              "pressureTokens": 7936,
+              "sampledSurfaceTokens": 3282
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 4559,
+            "val": {
+              "systemTokens": 1664,
+              "toolsTokens": 195,
+              "messageTokens": 3568
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 4559,
+            "val": {
+              "descriptorSeen": true,
+              "settledMs": 23792
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 4559,
+            "val": {
+              "identity": {
+                "mode": "continuable",
+                "label": "牛散·methodology",
+                "seq": 0
+              }
+            }
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 4559,
+            "val": {
+              "preset": null,
+              "sandbox": "workspace-write",
+              "approval": "never"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 4559,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796994371261
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 4559,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 4559,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 4559,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "4ef82997-06eb-4fdb-ad70-b4a728981a9e": {
+        "identity": {
+          "createdAt": 1796994364954,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 1698,
+            "val": {
+              "turns": 2,
+              "steps": 3,
+              "llmMs": 10096,
+              "toolMs": 44,
+              "ttftMs": 1919,
+              "ttftSteps": 3,
+              "decodeMs": 8177,
+              "decodeTokens": 1685,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 1698,
+            "val": "【任务】你是「冯柳」主观选"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 1698,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 1698,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 3781,
+                "outputTokens": 1685,
+                "cacheReadTokens": 8192,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 580,
+                  "outputTokens": 149,
+                  "cacheReadTokens": 4096,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 1698,
+            "val": {
+              "surfaceTokens": 1718,
+              "contextWindow": 1000000,
+              "pressureTokens": 4676,
+              "sampledSurfaceTokens": 1648
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 1698,
+            "val": {
+              "systemTokens": 1655,
+              "toolsTokens": 195,
+              "messageTokens": 1718
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 1698,
+            "val": {
+              "descriptorSeen": true,
+              "settledMs": 10305
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 1698,
+            "val": {
+              "identity": {
+                "mode": "continuable",
+                "label": "牛散·fengliu",
+                "seq": 0
+              }
+            }
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 1698,
+            "val": {
+              "preset": null,
+              "sandbox": "workspace-write",
+              "approval": "never"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 1698,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1796994373934
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 1698,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 1698,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 1698,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-e2528f62-f2cb-46f8-90b9-5153f94d18a5": {
+        "identity": {
+          "createdAt": 1797004394598,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-d63b4686-3bbb-4995-9950-dfccfa2f0f57": {
+        "identity": {
+          "createdAt": 1797005208076,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "turns": 0,
+              "steps": 0,
+              "llmMs": 0,
+              "toolMs": 0,
+              "ttftMs": 0,
+              "ttftSteps": 0,
+              "decodeMs": 0,
+              "decodeTokens": 0,
+              "lastTurn": null,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 0,
+                "outputTokens": 0,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0
+              },
+              "last": null
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2,
+            "val": {
+              "surfaceTokens": 0
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "systemTokens": 0,
+              "toolsTokens": 0,
+              "messageTokens": 0
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "blank": true,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-ef18b382-d0de-42dd-9f2c-0b1f438de0e6": {
+        "identity": {
+          "createdAt": 1797041605926,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 4859,
+            "val": {
+              "turns": 2,
+              "steps": 29,
+              "llmMs": 62178,
+              "toolMs": 5818,
+              "ttftMs": 45528,
+              "ttftSteps": 29,
+              "decodeMs": 16650,
+              "decodeTokens": 5627,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 4859,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 4859,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 4859,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 19589,
+                "outputTokens": 5627,
+                "cacheReadTokens": 566272,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 5,
+                "buckets": {
+                  "uncachedInputTokens": 357,
+                  "outputTokens": 849,
+                  "cacheReadTokens": 29312,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 4859,
+            "val": {
+              "surfaceTokens": 14267,
+              "contextWindow": 1000000,
+              "pressureTokens": 29669,
+              "sampledSurfaceTokens": 13902
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 4859,
+            "val": {
+              "systemTokens": 1508,
+              "toolsTokens": 6376,
+              "messageTokens": 14267
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 4859,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 4859,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 4859,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 4859,
+            "val": {
+              "blank": false,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 4859,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 4859,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 4859,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "fa2dfef9-8732-4be4-bfc4-70b6994bf143": {
+        "identity": {
+          "createdAt": 1797042649083,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 4167,
+            "val": {
+              "turns": 2,
+              "steps": 4,
+              "llmMs": 21895,
+              "toolMs": 54,
+              "ttftMs": 5172,
+              "ttftSteps": 4,
+              "decodeMs": 16723,
+              "decodeTokens": 4205,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 4167,
+            "val": "【任务】你是「方法论·牛散"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 4167,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 4167,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 1405,
+                "outputTokens": 4205,
+                "cacheReadTokens": 22784,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 2,
+                "buckets": {
+                  "uncachedInputTokens": 754,
+                  "outputTokens": 478,
+                  "cacheReadTokens": 6912,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 4167,
+            "val": {
+              "surfaceTokens": 3494,
+              "contextWindow": 1000000,
+              "pressureTokens": 7666,
+              "sampledSurfaceTokens": 3251
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 4167,
+            "val": {
+              "systemTokens": 1664,
+              "toolsTokens": 195,
+              "messageTokens": 3494
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 4167,
+            "val": {
+              "descriptorSeen": true,
+              "settledMs": 22162
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 4167,
+            "val": {
+              "identity": {
+                "mode": "continuable",
+                "label": "牛散·methodology",
+                "seq": 0
+              }
+            }
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 4167,
+            "val": {
+              "preset": null,
+              "sandbox": "workspace-write",
+              "approval": "never"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 4167,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1797042662260
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 4167,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 4167,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 4167,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      }
+    }
+  }
+}

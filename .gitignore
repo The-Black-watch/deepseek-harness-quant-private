@@ -11,8 +11,7 @@ harness/home/.credentials.yaml
 
 # ---- HARNESS 运行时与用户数据 ----
 harness/node_modules/
-harness/home/sessions/
-harness/home/storages/
+
 harness/home/profiles/web/node_modules/
 harness/home/.anonymous-user-id
 harness/home/.credentials.yaml
