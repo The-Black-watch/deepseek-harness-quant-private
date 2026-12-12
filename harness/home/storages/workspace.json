@@ -16,34 +16,11 @@
         "path": "/tmp/dsh/extracted/DSHQuant",
         "title": "DSHQuant",
         "sessionIds": [
-          "session-2a70ac6e-d40b-4c9b-becc-d71b95ed7a35",
-          "session-e42f69cb-e120-409c-a6c0-8e3b6e214d6a",
-          "session-e890b7a1-e222-4583-abbb-ea6852447a2a",
-          "session-61e262f0-c3c5-4026-a2ae-0ea365f16319",
-          "session-ef18b382-d0de-42dd-9f2c-0b1f438de0e6",
-          "session-d63b4686-3bbb-4995-9950-dfccfa2f0f57",
-          "session-e2528f62-f2cb-46f8-90b9-5153f94d18a5",
-          "session-c4ba5ae2-b9fe-41fa-b73d-1fed46be4e47",
-          "session-f1de4f35-9bd9-4c5c-9f16-a361a83b3f1e",
-          "session-6050203c-42a5-4410-85eb-ffad30d76ed8",
-          "session-5b0f170c-d7c5-40fa-8d6c-4a768afbfb0d",
-          "session-cf448874-f099-464c-9c9d-62445488bc22",
-          "session-66727045-961f-4b1f-b896-31b10de1e089",
-          "session-b2c86489-3a5c-4897-a730-1f2373e3ca87",
-          "session-9b931ed1-6f22-4cfa-b9f2-9b9e671bc16c",
-          "session-3ab56fc7-4013-49eb-9cca-d44c246e5792",
-          "session-baac08e6-f97a-46d3-86bc-2ba4bfd0f83f",
-          "session-fbfe8d84-8cf2-466a-abab-ec25e82bc113",
-          "session-9a714fc1-141b-4832-8a9a-d4e6b951ce5b",
-          "session-e60b69d1-93a8-4742-811a-daba14354ca6",
-          "session-54a00229-4ce8-4775-aecc-ab3fb0d8f738",
-          "session-8b01b941-d7b0-4784-90c8-ca27f4c90f6f",
-          "session-0239a91e-687c-48ec-a0a4-15dbf5187afc",
-          "session-43748dc4-0bcc-4f7a-802e-252f829898f4",
-          "session-af5ad825-a9c5-4d5c-9a33-c5045a19cf92"
+          "session-fef1d59e-38ed-4c04-bc63-91f5d7dc67a9",
+          "session-2a70ac6e-d40b-4c9b-becc-d71b95ed7a35"
         ],
         "createdAt": "2026-12-09T23:48:49.683Z",
-        "updatedAt": "2026-12-12T10:36:09.657Z"
+        "updatedAt": "2026-12-12T13:54:21.794Z"
       }
     }
   }

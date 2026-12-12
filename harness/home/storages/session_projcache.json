@@ -4404,6 +4404,390 @@
             }
           }
         }
+      },
+      "session-2a70ac6e-d40b-4c9b-becc-d71b95ed7a35": {
+        "identity": {
+          "createdAt": 1797081843379,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 1111,
+            "val": {
+              "turns": 2,
+              "steps": 4,
+              "llmMs": 7051,
+              "toolMs": 141,
+              "ttftMs": 3274,
+              "ttftSteps": 5,
+              "decodeMs": 3777,
+              "decodeTokens": 1200,
+              "lastTurn": 3,
+              "openStep": null,
+              "pendingCalls": {
+                "call_00_lNzx2n53IIxhgvKuNXCm3138": 1797083665921
+              }
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 1111,
+            "val": null
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 1111,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 1111,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 11126,
+                "outputTokens": 1200,
+                "cacheReadTokens": 41600,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 3,
+                "step": 4,
+                "buckets": {
+                  "uncachedInputTokens": 168,
+                  "outputTokens": 629,
+                  "cacheReadTokens": 10752,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 1111,
+            "val": {
+              "surfaceTokens": 2366,
+              "contextWindow": 1000000,
+              "pressureTokens": 10920,
+              "sampledSurfaceTokens": 2083
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 1111,
+            "val": {
+              "systemTokens": 1511,
+              "toolsTokens": 6376,
+              "messageTokens": 2366
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 1111,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0,
+              "pendingTurnStart": 1797083660254
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 1111,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 1111,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 1111,
+            "val": {
+              "blank": false,
+              "lastPromptAt": null
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 1111,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 1111,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 1111,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "1c50d16a-4a9f-4c18-a882-0bb834f6e00c": {
+        "identity": {
+          "createdAt": 1797083647838,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2917,
+            "val": {
+              "turns": 2,
+              "steps": 3,
+              "llmMs": 12191,
+              "toolMs": 26,
+              "ttftMs": 1033,
+              "ttftSteps": 3,
+              "decodeMs": 11158,
+              "decodeTokens": 2903,
+              "lastTurn": 2,
+              "openStep": null,
+              "pendingCalls": {}
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2917,
+            "val": "【任务】你是「陈小群」主观"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2917,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2917,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 3167,
+                "outputTokens": 2903,
+                "cacheReadTokens": 8960,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 2,
+                "step": 1,
+                "buckets": {
+                  "uncachedInputTokens": 153,
+                  "outputTokens": 862,
+                  "cacheReadTokens": 4736,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2917,
+            "val": {
+              "surfaceTokens": 2090,
+              "contextWindow": 1000000,
+              "pressureTokens": 4889,
+              "sampledSurfaceTokens": 1608
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2917,
+            "val": {
+              "systemTokens": 1651,
+              "toolsTokens": 195,
+              "messageTokens": 2090
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2917,
+            "val": {
+              "descriptorSeen": true,
+              "settledMs": 12376
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2917,
+            "val": {
+              "identity": {
+                "mode": "continuable",
+                "label": "牛散·chenxiaoqun",
+                "seq": 0
+              }
+            }
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2917,
+            "val": {
+              "preset": null,
+              "sandbox": "workspace-write",
+              "approval": "never"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2917,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1797083656134
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2917,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2917,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2917,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
+      },
+      "session-fef1d59e-38ed-4c04-bc63-91f5d7dc67a9": {
+        "identity": {
+          "createdAt": 1797083661789,
+          "cwd": "/tmp/dsh/extracted/DSHQuant"
+        },
+        "rows": {
+          "sessionStats": {
+            "ver": 1,
+            "seq": 2706,
+            "val": {
+              "turns": 1,
+              "steps": 12,
+              "llmMs": 16669,
+              "toolMs": 30666,
+              "ttftMs": 8596,
+              "ttftSteps": 13,
+              "decodeMs": 8073,
+              "decodeTokens": 3260,
+              "lastTurn": 1,
+              "openStep": null,
+              "pendingCalls": {
+                "call_00_rgLMH7phrXRYkrTiEbyG7161": 1797083727177
+              }
+            }
+          },
+          "title": {
+            "ver": 1,
+            "seq": 2706,
+            "val": "会话启动与执行开始"
+          },
+          "goal": {
+            "ver": 4,
+            "seq": 2706,
+            "val": null
+          },
+          "tokenUsage": {
+            "ver": 1,
+            "seq": 2706,
+            "val": {
+              "totals": {
+                "uncachedInputTokens": 13327,
+                "outputTokens": 3260,
+                "cacheReadTokens": 187136,
+                "cacheWriteTokens": 0
+              },
+              "last": {
+                "turn": 1,
+                "step": 13,
+                "buckets": {
+                  "uncachedInputTokens": 978,
+                  "outputTokens": 507,
+                  "cacheReadTokens": 21632,
+                  "cacheWriteTokens": 0
+                }
+              }
+            }
+          },
+          "contextPressure": {
+            "ver": 4,
+            "seq": 2706,
+            "val": {
+              "surfaceTokens": 9423,
+              "contextWindow": 1000000,
+              "pressureTokens": 22610,
+              "sampledSurfaceTokens": 9179
+            }
+          },
+          "contextBreakdown": {
+            "ver": 2,
+            "seq": 2706,
+            "val": {
+              "systemTokens": 1511,
+              "toolsTokens": 6376,
+              "messageTokens": 9423
+            }
+          },
+          "subagentTiming": {
+            "ver": 2,
+            "seq": 2706,
+            "val": {
+              "descriptorSeen": false,
+              "settledMs": 0,
+              "pendingTurnStart": 1797083679523
+            }
+          },
+          "subagent": {
+            "ver": 2,
+            "seq": 2706,
+            "val": {}
+          },
+          "permissions": {
+            "ver": 1,
+            "seq": 2706,
+            "val": {
+              "preset": "workspace-write",
+              "sandbox": "workspace-write",
+              "approval": "ask"
+            }
+          },
+          "sessionListMetadata": {
+            "ver": 1,
+            "seq": 2706,
+            "val": {
+              "blank": false,
+              "lastPromptAt": 1797083679541
+            }
+          },
+          "imageLimits": {
+            "ver": 1,
+            "seq": 2706,
+            "val": null
+          },
+          "todos": {
+            "ver": 2,
+            "seq": 2706,
+            "val": null
+          },
+          "plan": {
+            "ver": 1,
+            "seq": 2706,
+            "val": {
+              "active": false,
+              "wanted": null
+            }
+          }
+        }
       }
     }
   }

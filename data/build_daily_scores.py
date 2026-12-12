@@ -83,8 +83,19 @@ def main():
         frame[name] = series.groupby(out["date"]).rank(pct=True).values
 
     # 只保留最新交易日（系统按日消费最新文件；覆盖度需达标）
+    # ★2026-12-12 迁移适配：最新日 turn 可能全空（新浪快照无流通股本），
+    #   此时 turnover_rank 全 NaN → 该日 0 只。改为从最新日往前找首个覆盖达标的交易日。
     latest = frame["date"].max()
     day = frame[frame["date"] == latest].dropna(subset=["turnover_rank", "lowvol_rank"])
+    if len(day) < 1000:
+        for d in sorted(frame["date"].unique(), reverse=True):
+            if d >= latest:
+                continue
+            _cand = frame[frame["date"] == d].dropna(subset=["turnover_rank", "lowvol_rank"])
+            if len(_cand) >= 1000:
+                print(f"      最新日 {latest} 覆盖不足（{len(day)} 只，turn 缺失），回退到 {d}")
+                latest, day = d, _cand
+                break
     print(f"      最新日 {latest}，{len(day)} 只，覆盖 {len(day)/frame['code'].nunique()*100:.1f}%")
 
     print("[4/4] 写入 daily_scores CSV...")
