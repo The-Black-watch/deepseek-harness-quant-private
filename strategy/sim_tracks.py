@@ -104,9 +104,9 @@ def _score_candidates(f: pd.DataFrame, trig: dict, winrate_map: dict) -> list:
     return top
 
 
-def _next_open_px(by_code: dict, code: str, after: pd.Timestamp) -> float:
+def _next_open_px(fetch, code: str, after: pd.Timestamp) -> float:
     """after 之后第一个交易日的开盘价（T+1 纪律）"""
-    g = by_code.get(code)
+    g = fetch(code)
     if g is None or g.empty:
         return None
     sub = g[g["date"] > after]
@@ -150,7 +150,9 @@ def _stats(curve_rets: list, nav_curve: list) -> dict:
 
 def run(start: str = "2020-01") -> dict:
     print("加载数据...", flush=True)
-    bars, fin, q, basic = _load_all()
+    # ★2026-12-12 与 backtest_winrate 同款内存修复：只载 start 前 30 个月
+    min_date = (pd.Timestamp(start) - pd.DateOffset(months=30)).strftime("%Y-%m-%d")
+    bars, fin, q, basic = _load_all(min_date=min_date)
     trig = triggers()
     regime = _load_regime()
 
@@ -166,7 +168,12 @@ def run(start: str = "2020-01") -> dict:
 
     mkt = _monthly_market_ret(bars, [str(m)[:7] for m in month_ends])
 
-    by_code = {c: g.sort_values("date") for c, g in bars.groupby("code")}
+    # ★2026-12-12 同款 OOM 修复：惰性行位置索引（全量分组拷贝常驻 2-3GB 曾被 OOM 杀）
+    _code_pos = bars.groupby("code", sort=False).indices
+
+    def _code_bars(c):
+        pos = _code_pos.get(c)
+        return None if pos is None or len(pos) == 0 else bars.iloc[pos]
     winrate_map = _load_winrates()
 
     # 优选轨持仓（rolling）：{code: 到期月}
@@ -188,7 +195,7 @@ def run(start: str = "2020-01") -> dict:
             r2 = []
             for c, h in holdings.items():
                 base = h.get("base")
-                g = by_code.get(c)
+                g = _code_bars(c)
                 if g is None or base is None:
                     continue
                 gd = g[g["date"] <= t]
@@ -213,7 +220,7 @@ def run(start: str = "2020-01") -> dict:
         top = _score_candidates(f, trig, winrate_map)
         due = str(_add_months(t, HOLD_MONTHS))[:7]
         for c in top:
-            base = _next_open_px(by_code, c["code"], t)
+            base = _next_open_px(_code_bars, c["code"], t)
             if base and base > 0:
                 holdings[c["code"]] = {"due": due, "base": base, "otype": c["otype"]}
         if (k + 1) % 24 == 0:
