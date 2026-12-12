@@ -259,14 +259,18 @@ def sentiment_score() -> dict:
                 temp = _f(d.get("temp"))
                 zone = str(d.get("zone", ""))
                 if temp is not None:
-                    zm = {"恐慌底部": 90, "偏冷": 70, "中性": 50, "偏热": 30, "过热": 15}
+                    # ★2026-12-12 方法论审查修复：原映射键只有"恐慌底部"，而温度计实际
+                    #   zone 是"极寒（恐慌买入区）"风格 → 五键全不命中、又因含"恐慌"跳过
+                    #   线性兜底 → 情绪分卡死 50（实测 2026-12-10 温度 12/100 极寒只得 50）。
+                    #   补齐键并放宽匹配；兜底改为"无任何键命中才线性"
+                    zm = {"恐慌底部": 90, "极寒": 85, "冰点": 80, "偏冷": 70, "中性": 50,
+                          "偏热": 30, "过热": 15, "亢奋": 10}
                     sc = 50
                     for k, v in zm.items():
                         if k in zone:
                             sc = v
                             break
-                    # 无 zone 匹配时线性反向（越低越恐慌=高分）
-                    if sc == 50 and "恐慌" not in zone and "偏冷" not in zone and "偏热" not in zone and "过热" not in zone:
+                    if sc == 50 and not any(k in zone for k in zm):
                         sc = round(max(15, min(95, 100 - temp * 0.8)), 1)
                     # ★#351 精简 note：结论式（"越低越恐慌=买入区"实证 → 说明页）
                     note = f"市场温度 {temp:.0f}/100（{zone}）"
