@@ -19,6 +19,7 @@
   python factors/opportunities/backtest_winrate.py [--months-start 2019-01]
 """
 import argparse
+import gc
 import json
 import sqlite3
 import sys
@@ -63,16 +64,20 @@ def _disclose_date(period: str) -> date:
     return date(d.year + 1, 4, 30)
 
 
-def _load_all() -> tuple:
-    """一次加载：日线（2018-06 起，窗口预留）、财报全量、质量全量、基础信息"""
+def _load_all(min_date: str = "2009-06-01") -> tuple:
+    """一次加载：日线（min_date 起，为 330 日窗口+250 日滚动预留缓冲）、财报全量、质量全量、基础信息"""
     con = sqlite3.connect(BARS_DB)
+    # ★2026-12-12 OOM 修复：ORDER BY code, date 让 SQLite 完成排序（替代 pandas
+    # 全表 sort 的内存峰值），且保证每个 code 组内 date 升序
     bars = pd.read_sql(
         "SELECT code, date, open, close, volume, turn, is_st FROM daily_bar "
-        "WHERE adjust='qfq' AND date>='2009-06-01' "
-        "AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%'", con)
+        "WHERE adjust='qfq' AND date>=? "
+        "AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%' "
+        "ORDER BY code, date", con, params=(min_date,))
     con.close()
     bars["date"] = pd.to_datetime(bars["date"])
     bars["code"] = bars["code"].astype("category")
+    bars = bars.reset_index(drop=True)
 
     con = sqlite3.connect(FIN_DB)
     fin = pd.read_sql(
@@ -184,9 +189,12 @@ def panel_from_pre(t: pd.Timestamp, pre: dict, fin_pit: dict, q_pit: dict,
     fr = pd.DataFrame.from_dict(fin_pit, orient="index")
     fr.index = fr.index.astype(str)
     if not fr.empty:
-        f["roe"] = f["code6"].map(fr["roe"]).astype(float)
-        f["sq_nyoy"] = f["code6"].map(fr["nyoy"]).astype(float)
-        f["sq_rev_yoy"] = f["code6"].map(fr["ryoy"]).astype(float)
+        # ★2026-12-12 修复：fin_pit 的 key 是完整代码（000001.SZ），此前用 code6
+        # （000001）map 完整代码索引 → roe/nyoy/ryoy 全 NaN，触发器全灭、胜率全 0。
+        # f.index 与 fr.index 同为带后缀完整代码，直接对齐
+        f["roe"] = f.index.map(fr["roe"]).astype(float)
+        f["sq_nyoy"] = f.index.map(fr["nyoy"]).astype(float)
+        f["sq_rev_yoy"] = f.index.map(fr["ryoy"]).astype(float)
     else:
         f["roe"], f["sq_nyoy"], f["sq_rev_yoy"] = np.nan, np.nan, np.nan
 
@@ -201,6 +209,10 @@ def panel_from_pre(t: pd.Timestamp, pre: dict, fin_pit: dict, q_pit: dict,
     f["roe"] = pd.to_numeric(f["roe"], errors="coerce")
     f["sq_nyoy"] = pd.to_numeric(f["sq_nyoy"], errors="coerce")
     f["non_st"] = (~f.index.isin(st_codes)).astype(int)
+    # ★2026-12-12 修复：触发器（scan.triggers）统一依赖 non_lowprice 硬筛列，
+    # 回测面板此前缺失 → KeyError（旧版从未跑通过，OOM 先暴露掩盖了它）。
+    # 口径与 scan.py 同款：close>=1.5
+    f["non_lowprice"] = (f["close"] >= 1.5).astype(int)
     f["pb"] = np.nan
     f["pe_ttm"] = 1.0
     f["pb_pct"] = f["close"].rank(pct=True)
@@ -244,9 +256,12 @@ def compute_factors_pit(px: pd.DataFrame, vx: pd.DataFrame,
     fr = pd.DataFrame.from_dict(fin_pit, orient="index")
     fr.index = fr.index.astype(str)
     if not fr.empty:
-        f["roe"] = f["code6"].map(fr["roe"]).astype(float)
-        f["sq_nyoy"] = f["code6"].map(fr["nyoy"]).astype(float)
-        f["sq_rev_yoy"] = f["code6"].map(fr["ryoy"]).astype(float)
+        # ★2026-12-12 修复：fin_pit 的 key 是完整代码（000001.SZ），此前用 code6
+        # （000001）map 完整代码索引 → roe/nyoy/ryoy 全 NaN，触发器全灭、胜率全 0。
+        # f.index 与 fr.index 同为带后缀完整代码，直接对齐
+        f["roe"] = f.index.map(fr["roe"]).astype(float)
+        f["sq_nyoy"] = f.index.map(fr["nyoy"]).astype(float)
+        f["sq_rev_yoy"] = f.index.map(fr["ryoy"]).astype(float)
     else:
         f["roe"], f["sq_nyoy"], f["sq_rev_yoy"] = np.nan, np.nan, np.nan
 
@@ -261,6 +276,10 @@ def compute_factors_pit(px: pd.DataFrame, vx: pd.DataFrame,
     f["roe"] = pd.to_numeric(f["roe"], errors="coerce")
     f["sq_nyoy"] = pd.to_numeric(f["sq_nyoy"], errors="coerce")
     f["non_st"] = (~f.index.isin(st_codes)).astype(int)
+    # ★2026-12-12 修复：触发器（scan.triggers）统一依赖 non_lowprice 硬筛列，
+    # 回测面板此前缺失 → KeyError（旧版从未跑通过，OOM 先暴露掩盖了它）。
+    # 口径与 scan.py 同款：close>=1.5
+    f["non_lowprice"] = (f["close"] >= 1.5).astype(int)
     # ★估值列（PIT 回测近似，2026-08-08 主程序 v1.1 引入真实估值后对齐）：
     #   历史 daily_basic 估值无本地缓存 → 用价格分位近似（与 scan.py 无估值数据时的
     #   降级语义一致）：pb 置 NaN（触发兜底不阻塞）、pe_ttm 置 1.0（正数满足 >0 检查）
@@ -332,10 +351,21 @@ def run(start: str = "2019-01", end: str = None, with_pv_consensus: bool = False
     out_path: 输出路径（默认 logs/opportunity_winrates.json）
     """
     print("加载数据（日线/财报/质量）...", flush=True)
-    bars, fin, q, basic = _load_all()
+    # ★2026-12-12 内存优化：因子窗口最长 330 自然日 + 250 日滚动，start 前 30 个月
+    # 数据足够；不再从 2009 年起全量加载（8 年白载，2200 万行 → ~千万行）
+    min_date = (pd.Timestamp(start) - pd.DateOffset(months=30)).strftime("%Y-%m-%d")
+    bars, fin, q, basic = _load_all(min_date=min_date)
     dates = pd.DatetimeIndex(sorted(bars["date"].unique()))
-    # 按 code 分组日线（触发后 O(1) 取序列）
-    by_code = {c: g.sort_values("date") for c, g in bars.groupby("code")}
+    # ★2026-12-12 OOM 修复："按 code 全量分组拷贝 5000 个 DataFrame"常驻 2-3GB，
+    # 在 8.2GB 沙箱与决策台共存时被 OOM killer 杀掉（"半天不出结果"根因）。
+    # 改为惰性索引：SQL 已 ORDER BY code,date，只存每 code 的行位置数组（~170MB），
+    # 触发命中时按需 iloc 切片，切片用完即被 GC。
+    _code_pos = bars.groupby("code", sort=False).indices  # {code: 行位置ndarray}
+
+    def _code_bars(c):
+        """按 code 取该股全历史日线（升序）；无记录返回 None"""
+        pos = _code_pos.get(c)
+        return None if pos is None or len(pos) == 0 else bars.iloc[pos]
 
     # 月度回测日（每月最后交易日）
     month_ends = []
@@ -368,12 +398,14 @@ def run(start: str = "2019-01", end: str = None, with_pv_consensus: bool = False
         q_pit = _pit_quality(q, t)
         f = compute_factors_pit(px, vx, fin_pit, q_pit, st, basic)
         if f.empty:
+            del win, px, vx, f
+            gc.collect()
             continue
         for ot in ORDER:
             mask = f.apply(trig[ot], axis=1)
             hits = list(f[mask].index)
             for code in hits:
-                g = by_code.get(code)
+                g = _code_bars(code)
                 if g is None or len(g) < 40:
                     continue
                 gdates = pd.DatetimeIndex(g["date"])
@@ -394,7 +426,7 @@ def run(start: str = "2019-01", end: str = None, with_pv_consensus: bool = False
                 from factors.opportunities.backtest_pv_consensus import pv_consensus_codes
                 pv_codes = pv_consensus_codes(win, mode=pv_mode)
                 for code in pv_codes:
-                    g = by_code.get(code)
+                    g = _code_bars(code)
                     if g is None or len(g) < 40:
                         continue
                     gdates = pd.DatetimeIndex(g["date"])
@@ -412,6 +444,9 @@ def run(start: str = "2019-01", end: str = None, with_pv_consensus: bool = False
                 print(f"  [pv_consensus 触发失败] {str(e)[:60]}")
         if (k + 1) % 12 == 0:
             print(f"  完成 {k + 1}/{len(month_ends)} 期 ({t.date()})", flush=True)
+        # ★每期回收窗口 pivot/面板临时对象，防止长循环内存缓慢累积（8.2GB 沙箱）
+        del win, px, vx, f
+        gc.collect()
 
     # 汇总
     result = {}
