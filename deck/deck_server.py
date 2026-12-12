@@ -187,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
     # ★2026-08-10 个股检测缓存（类变量：跨请求共享；每请求实例会重置实例属性）
     _sc_cache = {}
     _rt_cache = {}   # ★2026-12-11 实时行情缓存（30s）
+    _SR_CACHE = {}   # ★2026-12-12 板块研究 analyze 结果缓存 {code: (ts, resp)}（盘中 10min/盘后 6h）
 
     def log_message(self, fmt, *args):
         sys.stderr.write(f"[deck] {self.address_string()} {fmt % args}\n")
@@ -395,6 +396,16 @@ class Handler(BaseHTTPRequestHandler):
                 from data.sector_research import (sector_timing, sector_strong_factors,
                                                   sector_pitch, sector_retail, sector_crowd)
 
+                # ★2026-12-12 结果缓存：factors/pitch 全历史命中率计算 ~60-90s，"半天不出结果"根因。
+                #   数据日内结果不变 → 按 code 缓存整包结果（盘中 10min / 盘后 6h TTL），bypass 强刷也秒回
+                def _sr_ttl():
+                    _n = datetime.now()
+                    _in_hours = _n.weekday() < 5 and (9 <= _n.hour < 16)
+                    return 600 if _in_hours else 21600
+                _c = self._SR_CACHE.get(code)
+                if _c and time.time() - _c[0] < _sr_ttl():
+                    return self._send_json(_c[1])
+
                 # ★2026-12-10 降级修复：五个子计算各自独立 try——
                 #   原实现任一数据源缺失（如 finance.db 空 → no such table: finance_report）
                 #   整页 500，连只依赖日线的「板块择时」也看不到。现改为分块降级 + 缺失原因回传
@@ -413,9 +424,11 @@ class Handler(BaseHTTPRequestHandler):
                             (("timing", timing), ("factors", factors), ("pitch", pitch),
                              ("retail", retail), ("crowd", crowd))
                             if isinstance(v, dict) and v.get("ok") is False]
-                return self._send_json({"ok": True, "code": code, "degraded": degraded,
-                                        "timing": timing, "factors": factors,
-                                        "pitch": pitch, "retail": retail, "crowd": crowd})
+                _resp = {"ok": True, "code": code, "degraded": degraded,
+                         "timing": timing, "factors": factors,
+                         "pitch": pitch, "retail": retail, "crowd": crowd}
+                self._SR_CACHE[code] = (time.time(), _resp)
+                return self._send_json(_resp)
             except Exception as e:
                 return self._send_json({"ok": False, "error": str(e)}, 500)
         if path == "/api/sector_research/stock_search":   # ★2026-08-14 板块研究台：股票搜索

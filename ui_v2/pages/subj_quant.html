@@ -10,6 +10,16 @@
 <style>
   .sq-grid { display:grid; grid-template-columns:340px 1fr; gap:14px; margin-top:14px; }
   @media (max-width:920px){ .sq-grid{grid-template-columns:1fr;} }
+  /* ★2026-12-12 手机端修复：搜索输入框被状态文字挤成窄条只剩一个字（用户截图实测）——
+     窄屏把状态文字换成一行、输入框保底宽度；两处搜索行（板块/个股）统一生效 */
+  @media (max-width:720px){
+    .sq-search-card .sq-row { flex-wrap:wrap; }
+    .sq-search-card .sq-row > div:first-child { flex:1 1 200px; max-width:none; min-width:0; }
+    .sq-search-card .sq-row .sq-confirm { flex:0 0 auto; }
+    .sq-search-card .sq-row .mini { flex-basis:100%; margin-left:0; }
+    /* 三列散户桶在窄屏挤成细条 → 单列 */
+    .sq-retail-grid { grid-template-columns:1fr !important; }
+  }
   .sq-timing-state { font-size:34px; font-weight:800; letter-spacing:2px; }
   .sq-factor { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid rgba(17,24,39,.10);
     border-radius:8px; background:#f1f2f7; margin-bottom:6px; }
@@ -61,7 +71,7 @@
   <div id="panel-sector">
     <div class="v2-card sq-search-card anim-fade-in-up d0" style="margin-top:14px">
       <h2> 选择板块 <span class="tag">证监会 83 大类 · 实时搜索</span></h2>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+      <div class="sq-row" style="display:flex;align-items:center;gap:10px;margin-top:8px">
         <div style="position:relative;flex:1;max-width:460px">
           <input id="sector-search" placeholder="搜索或浏览：C27 / 医药 / 电子 / 银行…" style="width:100%;box-sizing:border-box;border:1px solid #e4e6ef;border-radius:8px;padding:9px 12px;font-size:14px;color:#39404f;background:#f1f2f7">
           <div id="sector-dropdown" class="dropdown" style="position:absolute;top:100%;left:0;right:0;background:#f1f2f7;border:1px solid #e4e6ef;border-radius:8px;margin-top:4px;max-height:340px;overflow:auto;display:none;box-shadow:0 10px 28px rgba(0,0,0,.14)"></div>
@@ -97,7 +107,7 @@
   <div id="panel-stock" style="display:none">
     <div class="v2-card sq-search-card anim-fade-in-up d0" style="margin-top:14px">
       <h2> 选择个股 <span class="tag">人主观选股 · 机器判断命中率</span></h2>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+      <div class="sq-row" style="display:flex;align-items:center;gap:10px;margin-top:8px">
         <div style="position:relative;flex:1;max-width:460px">
           <input id="stock-search" placeholder="输入代码 600519 / 名称 茅台 …" style="width:100%;box-sizing:border-box;border:1px solid #e4e6ef;border-radius:8px;padding:9px 12px;font-size:14px;color:#39404f;background:#f1f2f7">
           <div id="stock-dropdown" class="dropdown" style="position:absolute;top:100%;left:0;right:0;background:#f1f2f7;border:1px solid #e4e6ef;border-radius:8px;margin-top:4px;max-height:340px;overflow:auto;display:none;box-shadow:0 10px 28px rgba(0,0,0,.14)"></div>
@@ -183,7 +193,7 @@
     document.getElementById('sector-confirm').disabled = true;
     document.getElementById('sector-info').innerHTML = '<span class="sq-spinner"></span>分析中…';
     document.getElementById('timing-box').innerHTML = '<div class="sq-empty"><span class="sq-spinner"></span>计算板块择时…</div>';
-    document.getElementById('factors-box').innerHTML = '<div class="sq-empty"><span class="sq-spinner"></span>计算板块内强因子（约需几秒）…</div>';
+    document.getElementById('factors-box').innerHTML = '<div class="sq-empty"><span class="sq-spinner"></span>计算板块内强因子（首次约 1 分钟 · 之后秒出）…</div>';
     document.getElementById('pitch-box').innerHTML = '<div class="sq-empty"><span class="sq-spinner"></span>生成板块 Pitch 候选…</div>';
     document.getElementById('retail-box').innerHTML = '<div class="sq-empty"><span class="sq-spinner"></span>计算散户因子（股东户数+换手率）…</div>';
     LW.api.get('/api/sector_research/analyze?code=' + code, { bypass: true }).then(function (d) {
@@ -257,8 +267,8 @@
   function renderRetail(r, crowd) {
     var box = document.getElementById('retail-box');
     if (!r || !r.ok) { box.innerHTML = '<div class="sq-empty">' + ((r && r.note) || '无散户数据') + '</div>'; return; }
-    function lst(items, color, unit) {
-      if (!items || !items.length) return '<div class="sq-empty" style="padding:8px;font-size:12px">暂无</div>';
+    function lst(items, color, unit, emptyTxt) {
+      if (!items || !items.length) return '<div class="sq-empty" style="padding:8px;font-size:12px">' + (emptyTxt || '暂无') + '</div>';
       return items.map(function (x) {
         return '<div class="sq-factor" style="padding:7px 10px;margin-bottom:4px">' +
           '<span style="font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;color:' + color + '">' + x.code + '</span>' +
@@ -279,8 +289,8 @@
       crowdTxt +
       '<div class="mini" style="color:#6b7280;margin-bottom:10px">' +
         '散户涌入 <b style="color:#dc2626">' + r.n_inflow + ' 只</b>（排雷） · 主力吸筹 <b style="color:#16a34a">' + r.n_outflow + ' 只</b> · 板块共 ' + r.n_total + ' 只</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">' +
-        '<div><div class="pt-dim-h" style="color:#5e6ad2">低换手 · 核心（已剔 ST/亏损 ' + (r.n_filtered || 0) + ' 只）</div>' + lst(r.lowturn, '#5e6ad2', function (x) { return '换手 ' + x.turnover + '% · ROE ' + x.roe + '%'; }) + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px" class="sq-retail-grid">' +
+        '<div><div class="pt-dim-h" style="color:#5e6ad2">低换手 · 核心（剔除 ST/亏损 ' + (r.n_filtered || 0) + ' 只后剩 ' + ((r.lowturn || []).length) + ' 只）</div>' + lst(r.lowturn, '#5e6ad2', function (x) { return '换手 ' + x.turnover + '% · ROE ' + x.roe + '%'; }, '剔除后 0 只（板块成员全被 ST/亏损过滤）') + '</div>' +
         '<div><div class="pt-dim-h" style="color:#dc2626">散户涌入 · 排雷（户数大增）</div>' + lst(r.inflow, '#f87171', function (x) { return '户数 +' + x.chg + '%'; }) + '</div>' +
         '<div><div class="pt-dim-h" style="color:#16a34a">主力吸筹 · 参考（户数大减）</div>' + lst(r.outflow, '#16a34a', function (x) { return '户数 ' + x.chg + '%'; }) + '</div>' +
       '</div>';
