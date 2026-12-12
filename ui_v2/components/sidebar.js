@@ -38,7 +38,10 @@
     { id: 'trav',    label: '复盘', ic: 'doc',  url: '/trade_review' },
     { id: 'report',  label: '日报', ic: 'doc',  url: '/report' },
     { id: 'data',    label: '数据', ic: 'db',   url: '/data' },
-    { id: 'help',    label: '说明', ic: 'help', url: '/help' }
+    { id: 'help',    label: '说明', ic: 'help', url: '/help' },
+    { id: 'subj',    label: '板块研究', ic: 'molecule', url: '/subj_quant' },
+    { id: 'etf',     label: 'ETF 映射', ic: 'etf',  url: '/etf' },
+    { id: 'timing',  label: '择时面板', ic: 'gauge', url: '/timing_dash' }
   ];
 
   window.LW = window.LW || {};

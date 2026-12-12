@@ -270,8 +270,11 @@ def sentiment_score() -> dict:
                         sc = round(max(15, min(95, 100 - temp * 0.8)), 1)
                     # ★#351 精简 note：结论式（"越低越恐慌=买入区"实证 → 说明页）
                     note = f"市场温度 {temp:.0f}/100（{zone}）"
+                    # ★2026-12-12 文案审查：short 会拼进 reason 的「xx 50（short）」，
+                    #   short 自带括号会产出"情绪 50（极寒（恐慌））"嵌套括号 → 改间隔号
                     _short = (zone.replace("🔥", "").replace("🟢", "").replace("底部", "")
-                              .replace("（加仓区）", "").replace("买入区", "").strip()) or "中性"
+                              .replace("（加仓区）", "").replace("买入区", "")
+                              .replace("（恐慌）", "·恐慌").strip()) or "中性"
                     return {"score": sc, "note": note, "short": _short}
                 break
     except Exception:
