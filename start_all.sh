@@ -3,6 +3,13 @@
 cd "$(dirname "$0")"
 PORT="${PORT:-8787}"
 
+# 0) 运行时缓存目录：sector_research.py 硬编码读 data/cache/stock_basic.db，
+#    但数据包只在 data/demo/。若 data/cache 缺失则软链到 demo（复现旧环境布局）。
+#    data/cache 被 .gitignore 排除，故放在启动脚本里幂等重建。
+if [ ! -e data/cache ] && [ -d data/demo ]; then
+  ln -sfn demo data/cache
+fi
+
 # 1) 决策台（绑 127.0.0.1:8788，避开平台对外端口，由 nginx 代理）
 LWQUANT_CACHE_DIR="$(pwd)/data/demo" python3 serve_inner.py 8788 &
 DECK_PID=$!

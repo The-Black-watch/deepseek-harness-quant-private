@@ -77,3 +77,4 @@ data/inbox/*
 *.db-journal
 *.db-wal
 *.db-shm
+data/cache
