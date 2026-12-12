@@ -74,6 +74,7 @@ _DEFAULT_CFG = {
         "max_pct_deviation": 0.5,       # C2: pct_chg 与 close/preclose 允许偏差(pp)
         "price_limit_over": 21.0,       # C4: 超过该涨跌幅视为超限（A股任何板块任何时期上限）
         "st_ratio_min": 0.01,           # C5: is_st 非零占比低于该值 → 标记失效
+        "st_latest_min": 30,            # C5: 最新交易日 ST 股数低于该值 → 最新日 ST 丢失（A股常态 100-200 只）
         "amount_ratio_range": [0.9, 1.5],  # D1: amount/(volume*close) 中位数合理区间
         "finance_null_pct_max": 1.0,    # E2: 核心字段缺失率上限(%)
         "sq_calc_coverage_min": 90.0,   # E3: 单季自算覆盖率下限(%)
@@ -177,26 +178,39 @@ class DataAuditor:
                   "F-4: 修改 put_daily 累计 meta 或标注语义")
 
         # A3 退市股覆盖（集合一次比对，禁止逐只 LIKE）
-        recent_delisted = set()
-        n_delist = 0
-        if self.delisted_csv.exists():
+        # ★2026-12-13 评审 P0：原逻辑在退市股清单缺失/为空时静默判 100% 覆盖 PASS，
+        #   幸存者偏差被"100% 覆盖（样本:[]）"系统性掩盖——分母只在存续股里算。
+        #   修复：清单缺失/为空 → WARN（无法审计=风险未排除，不是 PASS）；有缺股 → FAIL。
+        if not self.delisted_csv.exists():
+            self._add("A3", "完整性", "退市股覆盖（幸存者偏差）", "WARN",
+                      "退市股清单 delisted_list.csv 不存在，无法审计幸存者偏差——回测池可能只剩存续股，收益虚高",
+                      "F-2: 补拉退市股清单 + 2019-退市日行情后重跑 v3 验收")
+        else:
+            recent_delisted = set()
+            n_delist = 0
             with open(self.delisted_csv, encoding="utf-8-sig") as f:
                 for row in csv.DictReader(f):
                     end = (row.get("终止上市日期") or "").strip()
                     if end and end >= "2019-01-01":
                         recent_delisted.add(self._norm6(row.get("code") or row.get("公司代码") or ""))
                     n_delist += 1
-        cached6 = set()
-        if n_codes:
-            rows = cur.execute("SELECT DISTINCT code FROM daily_bar").fetchall()
-            cached6 = {self._norm6(r[0]) for r in rows}
-        missing = recent_delisted - cached6
-        cov = (len(recent_delisted) - len(missing)) / len(recent_delisted) * 100 if recent_delisted else 100.0
-        status = "PASS" if cov >= self.th["delisted_coverage_min"] else "WARN"
-        self._add("A3", "完整性", "退市股覆盖（幸存者偏差）", status,
-                  f"2019 后终止上市 {len(recent_delisted)} 只，缓存覆盖 {cov:.1f}%（缺 {len(missing)} 只，"
-                  f"样本: {sorted(list(missing))[:5]}）→ 回测收益虚高风险",
-                  "F-2: 补拉 148 只退市股（2019-退市日）后重跑 v3 验收")
+            cached6 = set()
+            if n_codes:
+                rows = cur.execute("SELECT DISTINCT code FROM daily_bar").fetchall()
+                cached6 = {self._norm6(r[0]) for r in rows}
+            missing = recent_delisted - cached6
+            if not recent_delisted:
+                self._add("A3", "完整性", "退市股覆盖（幸存者偏差）", "WARN",
+                          f"退市股清单仅 {n_delist} 条，但 2019 后终止上市 0 只——清单疑似不完整，幸存者偏差未被审计",
+                          "F-2: 核对退市股清单数据源，A 股 2019 后应有 100+ 只退市股")
+            else:
+                cov = (len(recent_delisted) - len(missing)) / len(recent_delisted) * 100
+                # 有缺失即 FAIL（幸存者偏差直接影响回测可信度，非 WARN 级）
+                status = "PASS" if not missing else "FAIL"
+                self._add("A3", "完整性", "退市股覆盖（幸存者偏差）", status,
+                          f"2019 后终止上市 {len(recent_delisted)} 只，缓存覆盖 {cov:.1f}%"
+                          f"（缺 {len(missing)} 只，样本: {sorted(list(missing))[:5]}）→ 回测收益虚高风险",
+                          "F-2: 补拉缺失退市股（2019-退市日）后重跑 v3 验收")
 
         few = cur.execute("SELECT COUNT(*) FROM (SELECT code FROM daily_bar GROUP BY code HAVING COUNT(*)<?)",
                           (self.th["min_rows_per_stock"],)).fetchone()[0]
@@ -278,13 +292,30 @@ class DataAuditor:
                   f"{n_none} 行（{n_none/n_total2*100:.2f}%）为停牌填充（量额=0、pct_chg=NULL/0.0）"
                   f"→ 因子计算需跳过 volume=0 的日子")
 
+        # ★2026-12-13 评审 P0：原逻辑两处硬伤——
+        #   ① detail 写死"疑似失效"，status 却按"全表占比<阈值"判 PASS，文案与状态自相矛盾；
+        #   ② ST 过滤实际用"最新交易日 is_st=1"剔除，全表占比被历史稀释——最新日 ST 整批丢失
+        #      （全表占比仍 3.7%）时误判 PASS。修复：主判据改为最新交易日 ST 数量，文案随状态走。
         st = self._q(cur, "SELECT COUNT(*) FROM daily_bar WHERE is_st != 0") or 0
-        st_ratio = st / 8282007 if False else (st / (self._q(cur, "SELECT COUNT(*) FROM daily_bar") or 1))
-        status = "FAIL" if st_ratio < self.th["st_ratio_min"] else "PASS"
-        self._add("C5", "价格", "ST 标记有效性", status,
-                  f"is_st≠0 共 {st} 行（占比 {st_ratio*100:.4f}%，阈值 {self.th['st_ratio_min']*100:.0f}%）"
-                  f"→ ST 标记疑似失效，filter_st 形同虚设",
-                  "F-1: fetcher map 字典 bug 已修，待 data/fix_st_flags.py 全量重拉")
+        st_ratio = st / (self._q(cur, "SELECT COUNT(*) FROM daily_bar") or 1)
+        latest_date = self._q(cur, "SELECT MAX(date) FROM daily_bar WHERE adjust='qfq'")
+        st_latest = self._q(cur, "SELECT COUNT(*) FROM daily_bar WHERE date=? AND adjust='qfq' AND is_st!=0",
+                            (latest_date,)) or 0
+        _st_latest_min = self.th.get("st_latest_min", 30)
+        if st_latest < _st_latest_min:
+            status = "FAIL"
+            detail = (f"最新交易日 {latest_date} 仅 {st_latest} 只 ST（阈值 {_st_latest_min}），"
+                      f"全表 is_st≠0 {st:,} 行（占比 {st_ratio*100:.4f}%）→ 最新日 ST 标记丢失，filter_st 失效")
+        elif st_ratio < self.th["st_ratio_min"]:
+            status = "FAIL"
+            detail = (f"全表 is_st≠0 {st:,} 行（占比 {st_ratio*100:.4f}%，阈值 {self.th['st_ratio_min']*100:.0f}%）"
+                      f"→ ST 标记整体缺失，filter_st 形同虚设")
+        else:
+            status = "PASS"
+            detail = (f"最新交易日 {latest_date} ST {st_latest} 只，全表 is_st≠0 {st:,} 行"
+                      f"（占比 {st_ratio*100:.4f}%）→ ST 标记正常")
+        self._add("C5", "价格", "ST 标记有效性", status, detail,
+                  "F-1: 最新日丢失用 data/data_contract_guard.py 前向回填；根因见 fetcher map 字典 bug")
         con.close()
 
     # ---------------- D. 量价一致性 ----------------

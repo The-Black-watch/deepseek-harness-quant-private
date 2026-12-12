@@ -325,7 +325,13 @@ def build() -> Path:
         rk_level = rc.get("level", "NO_DATA")
         if rk_level == "BLOCK":
             continue
-        rk_note = "风控 WATCH（人工复核）" if rk_level == "WATCH" else ""
+        # ★2026-12-13 评审 P1：NO_DATA 风控数据缺失被默认放行——应标注"不可执行"，非静默通过。
+        if rk_level == "WATCH":
+            rk_note = "风控 WATCH（人工复核）"
+        elif rk_level == "NO_DATA":
+            rk_note = "风控数据缺失（NO_DATA）→ 不可执行，需人工复核"
+        else:
+            rk_note = ""
         rk_flags = [f["id"] for f in rc.get("flags", []) if f.get("id") != "no_data"]
         name = _NAME_MAP.get(code, ("", ""))[0]
         # ★2026-08-11 市值标注（科技线短线情绪天然偏小盘——标注知情，不强配额；08-11 重划：大盘≥1000亿/中盘300-1000亿/小盘<300亿）

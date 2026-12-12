@@ -128,7 +128,7 @@ def _month_nav(curve_rets: list) -> list:
 def _stats(curve_rets: list, nav_curve: list) -> dict:
     if not curve_rets:
         return {}
-    rets = np.array([r for _, r in curve_rets])
+    rets = np.array([r for _, r in curve_rets], dtype=float)
     n = len(rets)
     final = nav_curve[-1]["nav"]
     ann = final ** (12 / n) - 1 if n > 0 else 0.0
@@ -137,14 +137,28 @@ def _stats(curve_rets: list, nav_curve: list) -> dict:
     for p in nav_curve:
         peak = max(peak, p["nav"])
         dd = min(dd, p["nav"] / peak - 1)
-    sharpe = float(rets.mean() / rets.std() * np.sqrt(12)) if rets.std() > 0 else 0.0
+    # ★2026-12-13 评审 P0：33 个连续零收益月（空仓段）污染统计——
+    #   ① winrate 分母含空仓月（既非赢也非输）被拉低（41.67% 实为 35/84，活跃月应 35/51）；
+    #   ② sharpe 因零波动月压低 std 被虚高。修复：活跃月(ret≠0)单独算胜率与夏普，
+    #   年化保留全月口径（资金闲置也是策略），另给活跃月口径供参考。
+    active = rets[rets != 0.0]
+    n_active = int(active.size)
+    n_idle = n - n_active
+    sharpe_active = float(active.mean() / active.std() * np.sqrt(12)) if n_active and active.std() > 0 else 0.0
+    sharpe_all = float(rets.mean() / rets.std() * np.sqrt(12)) if rets.std() > 0 else 0.0
+    winrate_active = float((active > 0).mean()) if n_active else 0.0
     return {
         "final_nav": round(final, 5),
-        "ann_ret": round(float(ann), 5),
+        "ann_ret": round(float(ann), 5),                     # 全月口径（含空仓月）
+        "ann_ret_active": round(float(final ** (12 / n_active) - 1), 5) if n_active else None,
         "max_dd": round(float(dd), 5),
-        "sharpe": round(sharpe, 3),
-        "winrate": round(float((rets > 0).mean()), 4),
+        "sharpe": round(sharpe_active, 3),                   # 活跃月口径（剔除空仓零波动月）
+        "sharpe_all_months": round(sharpe_all, 3),
+        "winrate": round(winrate_active, 4),                 # 活跃月胜率
         "n_months": n,
+        "n_active_months": n_active,
+        "n_idle_months": n_idle,
+        "idle_note": f"{n_idle} 个零收益月（空仓段）已从胜率/夏普剔除" if n_idle else "",
     }
 
 
@@ -270,6 +284,10 @@ def run(start: str = "2020-01") -> dict:
                 "2020-2023 结构性行情下业绩爆发股动量延续性强，历史收益不代表未来",
                 "退市股覆盖 93.2%（数据审计），幸存者偏差残留约 7%",
                 "单只月收益 |r|≥2 已剔除（脏数据防御）",
+                # ★2026-12-13 评审 P2：无基准、无参数敏感性——回测结论无法区分 alpha vs beta、
+                #   无法排除过拟合，此处显式披露（沪深300/中证500 同区间基准待接入）
+                "无基准对照：未对比沪深300/中证500 同区间，无法判断收益是 alpha 还是 beta",
+                "无参数敏感性：仅一组参数（TOP_N/HOLD_MONTHS），未做参数矩阵，存在过拟合风险",
             ],
         },
     }

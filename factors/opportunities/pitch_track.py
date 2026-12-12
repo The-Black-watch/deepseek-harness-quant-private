@@ -289,22 +289,57 @@ def update_fwd() -> dict:
 
 
 def summary() -> dict:
-    """远期收益汇总（供 API/UI）：已实现 horizon 的平均收益 + 样本数"""
+    """远期收益汇总（供 API/UI）：已实现 horizon 的平均收益 + 样本数
+    ★2026-12-13 评审 P0：牛散主观池同标的被多 persona 重复推荐（49 条/14 唯一标的），
+    用 49 条算 win_rate 把伪独立样本当独立样本，统计效力虚高。增加去重口径对照。"""
     pool = load_latest()
     entries = pool["entries"]
-    out = {"ts": pool.get("ts", ""), "n_entries": len(entries), "horizons": {}}
+    codes = [e.get("code") for e in entries if e.get("code")]
+    n_unique = len(set(codes))
+    n_entries = len(entries)
+
+    def _win(rets):
+        return round(sum(1 for r in rets if r > 0) / len(rets), 4) if rets else None
+
+    out = {
+        "ts": pool.get("ts", ""),
+        "n_entries": n_entries,
+        "n_unique_codes": n_unique,
+        "dup_warning": (
+            f"{n_entries} 条记录仅 {n_unique} 个唯一标的（{n_entries - n_unique} 条为重复推荐）"
+            f"——win_rate 统计效力被高估，独立口径见 horizons_dedup"
+            if n_entries > n_unique else ""),
+        "horizons": {},
+        "horizons_dedup": {},
+    }
     for h in FWD_HORIZONS:
-        vals = [e["fwd"].get(f"t{h}") for e in entries if e["fwd"].get(f"t{h}")]
+        # 全样本口径（含重复标的）
+        vals = [e["fwd"].get(f"t{h}") for e in entries if e.get("fwd") and e["fwd"].get(f"t{h}")]
         if vals:
             rets = [v["ret"] for v in vals]
             out["horizons"][f"t{h}"] = {
                 "n": len(vals), "avg_ret": round(sum(rets) / len(rets), 4),
-                "win_rate": round(sum(1 for r in rets if r > 0) / len(rets), 4),
+                "win_rate": _win(rets),
             }
         else:
             out["horizons"][f"t{h}"] = {"n": 0, "avg_ret": None, "win_rate": None}
-    # 最新收益分布
-    lats = [e["fwd"].get("latest") for e in entries if e["fwd"].get("latest")]
+        # 去重口径：每个 code 只计一次（保留最先出现的一条）
+        seen = {}
+        for e in entries:
+            c = e.get("code")
+            v = e["fwd"].get(f"t{h}") if e.get("fwd") else None
+            if c and v is not None and c not in seen:
+                seen[c] = v["ret"]
+        if seen:
+            rets_d = list(seen.values())
+            out["horizons_dedup"][f"t{h}"] = {
+                "n": len(rets_d), "avg_ret": round(sum(rets_d) / len(rets_d), 4),
+                "win_rate": _win(rets_d),
+            }
+        else:
+            out["horizons_dedup"][f"t{h}"] = {"n": 0, "avg_ret": None, "win_rate": None}
+    # 最新收益分布（全样本 + 去重）
+    lats = [e["fwd"].get("latest") for e in entries if e.get("fwd") and e["fwd"].get("latest")]
     if lats:
         rets = [v["ret"] for v in lats]
         out["latest_avg"] = round(sum(rets) / len(rets), 4)
@@ -603,7 +638,17 @@ def summary_by_pool() -> dict:
     每池 t1/t5/t20/t60 avg_ret + win_rate + n；latest 均值。"""
     pool = load_latest()
     entries = pool["entries"]
-    out = {"ts": pool.get("ts", ""), "n_entries": len(entries), "pools": {}, "niu_personas": {}}
+    out = {
+        "ts": pool.get("ts", ""), "n_entries": len(entries), "pools": {}, "niu_personas": {},
+        # ★2026-12-13 评审 P0：牛散池数据时点/来源未披露，可能构成前视。
+        #   披露：牛散 persona 是基于量化 Pitch 快照的 AI 决策（非真实季报/龙虎榜持仓抓取），
+        #   故无季报 45 天/龙虎榜 T+1 披露滞后问题；entry_close=决策日收盘，前视由 Pitch 快照 PIT 保证。
+        "data_disclosure": {
+            "niu_source": "牛散 persona 基于量化 Pitch 快照的选股决策（AI 角色扮演，非真实季报/龙虎榜持仓）",
+            "snapshot_note": "snapshot_date=决策所基于的快照日；entry_close=决策日收盘价（非未来数据）",
+            "lag_note": "非真实持仓抓取，无季报/龙虎榜披露滞后；前视风险由 Pitch 快照的 PIT 对齐保证",
+        },
+    }
 
     def _stat(sub):
         res = {}

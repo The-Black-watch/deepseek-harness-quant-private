@@ -171,6 +171,9 @@ def build_deck(force: bool = False) -> dict:
             "otype": o.get("otype"), "otype_name": o.get("otype_name"),
             "score": o.get("score"), "note": o.get("note"),
             "upside_est": o.get("upside_est"), "winrate_est": o.get("winrate_est"),
+            # ★2026-12-13 评审 P1：winrate_est 是「同类 17 年 6 月胜率」，被展示成"这只股票胜率"
+            #   （70.4% vs 个股 hist 1y/2y/3y 50%/44%/29%）→ 口径偷换。显式标注作用域，前端据此改文案。
+            "winrate_scope": "同类历史6月胜率（非个股预测，个股多周期见 hist）",
             "rank_in_type": o.get("rank_in_type"), "rank_global": o.get("rank_global"),
             "n_types_hit": o.get("n_types_hit"), "also_types": o.get("also_types", []),
             "factors": o.get("factors", {}),

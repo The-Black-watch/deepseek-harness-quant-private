@@ -176,7 +176,10 @@ def opportunity_score(otype: str, gains: float, prob: float, risk: float,
     #   —— 分数与实证胜率对齐：高分 = 实证高胜率，弹性类不再霸榜
     wm = WINRATE_MULT.get(otype, 1.0)
     if wm != 1.0:
-        score = round(min(100.0, score * wm), 1)
+        # ★2026-12-13 评审 P1：原 min(100.0, ...) 硬封顶——quality_gap wm=1.311 把 75~100 分段
+        #   全部压到 95~100，导致长线 4/5 只 score=95.0 同分、排序失效（决策层唯一核心功能）。
+        #   移除封顶 + 保留 2 位小数，让头部机会恢复区分度（score 可 >100，最高约 131）。
+        score = round(score * wm, 2)
 
     gate = PITCH_GATE.get(otype, 70)
     if score >= gate + 10:

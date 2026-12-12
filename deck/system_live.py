@@ -54,8 +54,11 @@ def _probe_one(name, path):
         tabs = con.execute(
             "SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         tname = tabs[0][0] if tabs else "?"
+        # ★2026-12-13 评审 P0：原用 MAX(rowid) 冒充"行数"——rowid 因删除/重写产生空洞，
+        #   大盘库 MAX(rowid)=27,657,158 而真实 COUNT(*)=15,441,356，差 11 倍误导"数据规模"。
+        #   改为 COUNT(*)（对首张表可能是全表扫描，大库约 0.5–1s，30s 缓存可吸收）。
         try:
-            n = con.execute(f"SELECT MAX(rowid) FROM {tname}").fetchone()[0]
+            n = con.execute(f"SELECT COUNT(*) FROM {tname}").fetchone()[0]
         except Exception:
             n = None
         con.close()

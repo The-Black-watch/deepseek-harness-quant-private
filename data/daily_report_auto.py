@@ -292,11 +292,12 @@ def build_report(date, timing, picks, skip_reason, pitch_es, tech_es, dry_run):
                 neg = ""
             lines.append(f"- **{p['code']} {p['name']}** | {p['otype']} | score {p['score']:.1f}{neg}")
             # ★#325 三问核心（机制/赔率/止损——信息密度对齐 Pitch 卡）
+            # ★2026-12-13 评审 P1：winrate_est 是同类 17 年 6 月胜率，非个股预测 → 文案标"同类胜率"防口径偷换
             wr = f"{p['winrate_est']*100:.0f}%" if p.get("winrate_est") is not None else "—"
             up = f"{p['upside_est']}%" if p.get("upside_est") is not None else "—"
             mech = p.get("mechanism") or ""
             sp = p.get("stop_plan") or ""
-            lines.append(f"  · 机制 {mech[:44]} · 胜率 {wr} 上行 {up} · 风控 {p.get('risk_level','—')}" + (f" · 止损 {sp[:36]}" if sp else ""))
+            lines.append(f"  · 机制 {mech[:44]} · 同类胜率 {wr} 上行 {up} · 风控 {p.get('risk_level','—')}" + (f" · 止损 {sp[:36]}" if sp else ""))
             # ★#332 因子归因 + 分 Regime 情景赔率（对齐决策页三问密度）
             fac_txt = _fmt_fac(p)
             if fac_txt:
@@ -315,9 +316,10 @@ def build_report(date, timing, picks, skip_reason, pitch_es, tech_es, dry_run):
         lines.append(f"- {c.get('code')} {c.get('name')} | {c.get('otype_name') or c.get('otype')} | {c.get('score')}" + (f" | Pitch {pd}" if pd else ""))
         mech = c.get("mechanism") or ""
         sp = (c.get("stop_plan") or {}).get("desc") or ""
+        # ★2026-12-13 评审 P1：winrate_est 是同类 17 年 6 月胜率，非个股预测 → 标"同类胜率"
         wr = f"{c['winrate_est']*100:.0f}%" if c.get("winrate_est") is not None else "—"
         up = f"{c['upside_est']}%" if c.get("upside_est") is not None else "—"
-        lines.append(f"  · 机制 {mech[:44]} · 胜率 {wr} 上行 {up} · 风控 {c.get('risk_level','—')}" + (f" · 止损 {sp[:36]}" if sp else ""))
+        lines.append(f"  · 机制 {mech[:44]} · 同类胜率 {wr} 上行 {up} · 风控 {c.get('risk_level','—')}" + (f" · 止损 {sp[:36]}" if sp else ""))
         # ★#332 因子归因 + 分 Regime 情景赔率（对齐决策页三问密度）
         facs = c.get("factors") or {}
         fam = c.get("signal_family") or ""

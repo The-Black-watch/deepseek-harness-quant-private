@@ -179,7 +179,10 @@ def live_factors() -> dict:
                 "n_strong": st.get("n_strong", 0),
                 "n_neg": st.get("n_neg", 0),
                 "top": [{"factor": r["factor"], "cn": r.get("cn", ""), "icir": r["icir"],
-                         "ls_sharpe": r.get("ls_sharpe"), "mono": r.get("mono")}
+                         "ls_sharpe": r.get("ls_sharpe"), "mono": r.get("mono"),
+                         # ★2026-12-13 评审 P2：日频 ICIR>2.5 几乎不可能（正常强因子 0.5~1.5），
+                         #   limit_up_premium=3.94 只可能是样本退化/未来函数，标注需人工复核
+                         "icir_flag": "疑似样本退化/未来函数" if r.get("icir") and abs(r["icir"]) > 2.5 else ""}
                         for r in sorted([x for x in bt.get("reports", {}).get("reports", [])
                                          if x.get("ok") and x.get("icir") and abs(x["icir"]) >= 0.5
                                          and x["factor"] not in {u["factor"] for u in bt.get("short_term", {}).get("future_func", [])}],
@@ -499,9 +502,34 @@ def live_holdings() -> dict:
             sa["entries"] = [e for e in sa["entries"] if e.get("code") in _held_codes]
     except Exception as _deg_e:
         deg_add('持仓止损预警裁剪', _deg_e)
+    # ★2026-12-13 评审 P0：展示 vs 执行矛盾——daily_signal.regime.pos=0.0（现金100%/exit）
+    #   与 portfolio.n_holding>0 并存，一边清仓一边递候选。加一致性检测让矛盾显性化，
+    #   前端据此提示"环境判断与实盘持仓脱钩，需人工复核仓位"。
+    _regime_consistency = None
+    try:
+        _ds_reg = (ds or {}).get("regime") or {}
+        _regime_pos = _ds_reg.get("pos")
+        _regime_level = _ds_reg.get("level") or _ds_reg.get("label")
+        if _regime_pos is not None and _held:
+            _pos = float(_regime_pos)
+            if _pos <= 0.0:
+                _regime_consistency = {
+                    "conflict": True,
+                    "level": "P0",
+                    "msg": (f"择时 regime.pos={_pos}（{_regime_level or 'exit'}）但实盘持仓 {len(_held)} 只——"
+                            f"环境判断与执行层脱钩，需人工复核仓位"),
+                    "regime_pos": _pos, "regime_level": _regime_level, "n_holding": len(_held),
+                }
+            else:
+                _regime_consistency = {"conflict": False,
+                                       "msg": f"择时 regime.pos={_pos}，持仓 {len(_held)} 只，方向一致"}
+    except Exception as _deg_e:
+        deg_add('regime一致性检测', _deg_e)
     return {
         "ok": True,
         "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        # ★2026-12-13 评审 P0：regime vs 持仓一致性（展示层显性化矛盾）
+        "regime_consistency": _regime_consistency,
         # ★#144 UI 联动补全：持仓页数据更新 toast（原无 date/file → 前端"数据已更新"提示失效）
         "date": (pnl or {}).get("date") or (pr or {}).get("date") or "",
         "file": (pnl or {}).get("file") or "",
@@ -1629,6 +1657,24 @@ def live_validation() -> dict:
                           "win": round(sum(1 for x in v if x > 0) / len(v), 3)}
                          for b, v in sorted(by_score.items())],
         }
+        # ★2026-12-13 评审 P1：by_score 分档倒挂检测——系统自己算出"≥90 与 <70 同为 -0.39%"
+        #   却只当一行统计留着，无反馈。检测高分档收益是否系统性 ≤ 低分档（n≥3 才算），倒挂则告警。
+        try:
+            _score_avgs = {b["band"]: b["avg"] for b in diag["by_score"]
+                           if b.get("n", 0) >= 3 and b.get("avg") is not None}
+            _inv = []
+            for _hi, _lo in (("≥90", "80-90"), ("≥90", "<70"), ("80-90", "<70")):
+                if _hi in _score_avgs and _lo in _score_avgs:
+                    if _score_avgs[_hi] <= _score_avgs[_lo]:
+                        _inv.append(f"{_hi}({_score_avgs[_hi]*100:+.2f}%) ≤ {_lo}({_score_avgs[_lo]*100:+.2f}%)")
+            diag["by_score_inversion"] = {
+                "flag": bool(_inv),
+                "pairs": _inv,
+                "msg": ("评分与收益无正相关（" + "；".join(_inv) + "）→ 评分排序无效，建议回到证据+赔率两栏"
+                        if _inv else "评分分档与收益单调，未检测到倒挂（n≥3 档位）"),
+            }
+        except Exception as _deg_e:
+            deg_add('by_score倒挂检测', _deg_e)
         for ot, v in sorted(by_ot.items()):
             n = len(v)
             avg = sum(v) / n
@@ -2213,10 +2259,27 @@ def live_factor_perf() -> dict:
                       "SELECT factor, code, entry_date, pool_type, t1, t5 "
                       "FROM factor_pitch ORDER BY t5 IS NOT NULL DESC, t5 DESC NULLS LAST LIMIT 80").fetchall()]
         con.close()
+        # ★2026-12-13 评审 P2：因子归因失效检测——若多组因子 t1_avg/n_pitch 完全相同，
+        #   说明同一批股票被复制到多个因子名下（"多因子共识"退化成"同批股票复制 N 份"），
+        #   归因失去区分度。≥3 因子同值即告警。
+        _dup_avgs = {}
+        for _a in aggs:
+            _v = round(_a["t1_avg"], 6) if _a["t1_avg"] is not None else None
+            if _v is not None:
+                _dup_avgs.setdefault((_v, _a["n_pitch"]), []).append(_a["factor"])
+        _dup_groups = {k: v for k, v in _dup_avgs.items() if len(v) >= 3}
         out = {"ok": True,
                "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                "n_factors": len(aggs), "n_rows": len(detail),
-               "factors": aggs, "detail": detail}
+               "factors": aggs, "detail": detail,
+               "attr_failure": {
+                   "flag": bool(_dup_groups),
+                   "groups": [{"factors": v, "t1_avg": k[0], "n_pitch": k[1]}
+                              for k, v in sorted(_dup_groups.items(), key=lambda x: -len(x[1]))],
+                   "msg": (f"因子归因疑似失效：{len(_dup_groups)} 组因子 t1_avg/n_pitch 完全相同"
+                           f"（同批股票被复制到多因子）→ 无法判断哪个因子在贡献"
+                           if _dup_groups else "因子归因正常（t1_avg 无 ≥3 因子重复组）"),
+               }}
     except Exception as e:
         out = {"ok": False, "err": str(e)[:120]}
     live_factor_perf._cache = (_t.time(), out)

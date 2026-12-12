@@ -1796,8 +1796,9 @@ def triggers():
             # ★真实估值：PB<20%分位（或 PB<1.5 兜底）且 PE>0 且 PE<20%分位，股息率>0 加分
             (r["pb_pct"] or 1) <= 0.20 and ((r["pb"] or 99) < 1.5 or True) and
             (r["pe_ttm"] or 0) > 0 and (r["pe_pct"] or 1) <= 0.30 and
-            # ★ROE 口径（2026-08-09）：单季 ROE（Q1 单季>8% 极少）→ 阈值按年化/4 换算：0.08/4=0.02
-            (r["roe"] or 0) > 0.02 and
+            # ★ROE 口径（2026-12-13 修复）：f["roe"] 已统一为年化（roe_avg 优先，scan.py:1691），
+            #   原 0.02 是单季口径（年化8%/4）与年化值混比 → 阈值改年化 8%
+            (r["roe"] or 0) > 0.08 and
             (r["liability"] if pd.notna(r.get("liability")) else 1) < 0.70 and r["non_st"] == 1 and r["non_lowprice"] == 1),
         "breakout": lambda r: (
             (r["near_high_250"] or -1) > -0.05 and (r["vol_ratio"] or 1) >= 1.5 and
@@ -1808,8 +1809,11 @@ def triggers():
         "event": lambda r: (
             (r["roe"] or 0) > 0.08 and (r["sq_nyoy"] or 0) > 0.20 and r["non_st"] == 1 and r["non_lowprice"] == 1),
         "quality_gap": lambda r: (
-            # ★ROE 阈值 0.15 按单季口径换算：年化 15% ≈ 单季 0.0375（2026-08-09）
-            (r["roe"] or 0) > 0.0375 and (r["drawdown_60d"] or 0) < -0.25 and
+            # ★ROE 口径（2026-12-13 修复 P1）：f["roe"] 已统一为年化（roe_avg 优先，scan.py:1691），
+            #   原 0.0375 是单季口径（年化15%/4）与年化值混比 → 天齐 roe=0.0936（年化9.36%）误通过，
+            #   而 quality_gap 止损规则是"ROE 跌破 10% 卖出" → 买入即触发卖出（规则自噬）。
+            #   改年化 15%，堵住"ROE<10% 却进质量折价池"的自噬。
+            (r["roe"] or 0) > 0.15 and (r["drawdown_60d"] or 0) < -0.25 and
             (r["liability"] if pd.notna(r.get("liability")) else 1) < 0.60 and
             (r["cfo_health"] if pd.notna(r.get("cfo_health")) else 1) == 1 and
             r["non_st"] == 1 and r["non_lowprice"] == 1),
@@ -2336,6 +2340,9 @@ def scan(types: list = None, date: str = None, pitch_only: bool = False) -> dict
                 continue
             if rc.get("level") == "WATCH":
                 o["risk_note"] = "风控 WATCH（人工复核）"
+            # ★2026-12-13 评审 P1：NO_DATA 风控数据缺失被默认放行——数据缺失应是"不可执行"而非"通过"。
+            if rc.get("level") == "NO_DATA":
+                o["risk_note"] = "风控数据缺失（NO_DATA）→ 不可执行，需人工复核"
             n_type = sum(1 for x in opportunities if x["otype"] == o["otype"])
             if n_type > 0 and o["rank_in_type"] > max(1, int(n_type * 0.2)):
                 continue
