@@ -232,6 +232,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        # ★2026-12-12 跨环境验收诊断页：旧环境 AI 访问 /migration_check 即可核对新环境功能状态
+        if path == "/migration_check":
+            try:
+                from deck.migration_check import build_html
+                return self._send(200, build_html().encode("utf-8"), "text/html; charset=utf-8")
+            except Exception as e:
+                return self._send(500, f"migration_check error: {e}".encode("utf-8"), "text/html; charset=utf-8")
         if path == "/api/portfolio":     # ★T-2：持仓（strategy/portfolio.py）
             try:
                 sys.path.insert(0, str(BASE))
