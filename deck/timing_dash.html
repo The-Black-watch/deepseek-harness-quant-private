@@ -306,11 +306,12 @@ table.z td.num.up{color:var(--pos)} table.z td.num.down{color:var(--neg)}
       <ul class="cal-list" id="cal-up"></ul>
     </div>
     <div class="card hover-lift fade-in-up d2">
-      <h2>温度构成 <span style="font-size:11px;color:var(--sub);font-weight:400">五指标加权</span></h2>
+      <h2>温度构成 <span style="font-size:11px;color:var(--sub);font-weight:400">五指标加权 · 原始分×权重=贡献</span></h2>
       <div class="sub" id="temp-zone">…</div>
       <table class="z" id="temp-table">
-        <thead><tr><th>指标</th><th style="text-align:right">贡献</th></tr></thead>
+        <thead><tr><th>指标</th><th style="text-align:right">原始分</th><th style="text-align:right">权重</th><th style="text-align:right">贡献</th></tr></thead>
         <tbody></tbody>
+        <tfoot><tr><td>合计（=温度）</td><td></td><td></td><td class="num" id="temp-sum"></td></tr></tfoot>
       </table>
     </div>
     <div class="card hover-lift fade-in-up d3">
@@ -487,13 +488,21 @@ function load(){
       '<li><span>CAL 本月</span><span class="b '+(cm.bonus>0?'up':cm.bonus<0?'down':'flat')+'">'+
       (cm.bonus?((cm.bonus>0?'+':'')+cm.bonus+' 分'):'中性')+'</span></li>'+
       (d.cal_upcoming||[]).map(u=>'<li><span>'+esc(u.label)+'（'+u.days_to+' 天后）</span><span class="b '+(u.bonus>=0?'up':'down')+'">'+(u.bonus>=0?'+':'')+u.bonus+'</span></li>').join('')||'<li><span>90 天内无窗口</span><span class="b flat">—</span></li>';
-    /* 温度构成表 */
-    const tc=d.temp_components||{};
-    $('#temp-zone').textContent=d.temp_zone||'';
+    /* 温度构成表（★复检修复：原始分×权重=加权贡献，Σ=温度，可逐项复算） */
+    const tc=d.temp_components||{}, tw=d.temp_weights||{}, twn=d.temp_weighted||{};
+    $('#temp-zone').textContent=(d.temp_zone||'')+(d.temp_scale?'｜'+d.temp_scale:'');
+    let _tsum=0;
     $('#temp-table tbody').innerHTML=Object.keys(tc).map(k=>{
-      const v=tc[k];
-      return '<tr><td>'+esc(k)+'</td><td class="num '+(v>=0?'up':'down')+'">'+(v>=0?'+':'')+Number(v).toFixed(1)+'</td></tr>';
+      const v=tc[k], w=tw[k], wc=twn[k];
+      if (wc!=null) _tsum+=Number(wc);
+      return '<tr><td>'+esc(k)+'</td>'
+        +'<td class="num">'+(v>=0?'+':'')+Number(v).toFixed(1)+'</td>'
+        +'<td class="num" style="color:var(--sub)">'+(w!=null?Math.round(Number(w)*100)+'%':'—')+'</td>'
+        +'<td class="num '+(wc!=null&&wc>=0?'up':'down')+'">'+(wc!=null?(wc>=0?'+':'')+Number(wc).toFixed(2):'—')+'</td></tr>';
     }).join('');
+    const _th2=d.temp_hist||[];
+    const _tcur=_th2.length?Number(_th2[_th2.length-1]):null;
+    $('#temp-sum').textContent=('Σ加权贡献≈'+_tsum.toFixed(1)+(_tcur!=null?(' → 温度 '+_tcur.toFixed(1)+(Math.abs(_tsum-_tcur)<=0.15?' ✓':' ⚠ 不一致')+'）'):''));
     /* 新鲜度 */
     $('#fresh-box').innerHTML=
       '<div class="kv"><span>择时数据日</span><b>'+(t.date!=null?'✅ '+esc(t.date):'—')+'</b></div>'+

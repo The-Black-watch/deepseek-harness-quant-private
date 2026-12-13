@@ -220,7 +220,9 @@ def load_panel(end: str = None, days: int = 300):
     df = pd.DataFrame(rows, columns=["code", "date", "close", "volume"])
     df = df.drop_duplicates(subset=["code", "date"], keep="last")  # 增量覆盖主库
     px = df.pivot(index="date", columns="code", values="close").ffill()
-    vx = df.pivot(index="date", columns="code", values="volume").fillna(0)
+    # ★复检修复（2026-12-13）审计 C6：停牌填充行（volume=0、22,566 行 0.14%）不得计入量能均值——
+    #   fillna(0) 会让停牌日被当成"极度缩量"制造假信号；改 NaN 让 rolling 均值只吃真实成交日
+    vx = df.pivot(index="date", columns="code", values="volume").replace(0, np.nan)
     if end:
         px = px[px.index <= end]
         vx = vx[vx.index <= end]

@@ -69,6 +69,17 @@ def _bars_version() -> float:
         return 0.0
 
 
+def _name_fallback(code: str):
+    """★复检修复（2026-12-13）：名称兜底——review 端点"名称回显代码"修复用（stock_basic 全市场名表）"""
+    try:
+        _c = ro_connect("data/cache/stock_basic.db", timeout=3)
+        _r = _c.execute("SELECT name FROM stock_basic WHERE code=?", (str(code).upper(),)).fetchone()
+        _c.close()
+        return _r[0] if _r and _r[0] else None
+    except Exception:
+        return None
+
+
 def live_forward(force: bool = False) -> dict:
     """远期池实时：update_fwd 重算（无变化不写文件）+ 数据源状态
     ★2026-08-10 性能优化：缓存键 = 数据文件版本（mtime）——数据源不变则 1h 内直接命中
@@ -951,7 +962,11 @@ def live_funnel() -> dict:
                     n_quota += 1
             elim = {"n_gate": n_gate, "n_quota": n_quota,
                     "gate_desc": "分数未达门槛(≥70 全局/≥80 同类)",
-                    "quota_desc": "达标但同类型名额满(每类≤5)/子分类上限"}
+                    "quota_desc": "达标但同类型名额满(每类≤5)/子分类上限",
+                    # ★复检修复（2026-12-13）：名额淘汰显式定性——评分排序被 by_score_inversion 证明无效期间，
+                    #   名额淘汰（配额截断）在信息上等价于随机淘汰，展示层必须标注（复检报告 P1）
+                    "quota_nature": "名额淘汰=配额截断（非质量淘汰）。评分排序有效性以 by_score_inversion 监控为准",
+                    }
             _tc = _Cnt((p.get("otype_name") or p.get("otype") or "?") for p in pitch_list)
             pitch_types = [{"name": k, "n": v} for k, v in _tc.most_common()]
         except Exception:
@@ -1026,6 +1041,7 @@ def live_funnel() -> dict:
         pass
     #   5) 因子数（manifest）
     n_factors = None
+    _factors_note = None
     try:
         import glob as _gf
         _mf = sorted(_gf.glob(str(BASE / "logs" / "factor_manifest*.json")), key=_os.path.getmtime)
@@ -1041,13 +1057,18 @@ def live_funnel() -> dict:
     except Exception as _e:
         print(f"[live_funnel] manifest 读取失败: {_e}", flush=True)
         pass
+    # ★复检修复（2026-12-13）：因子池口径对齐——诊断页 276 = 因子登记目录（A40/B147/C89 全量注册），
+    #   漏斗此环节 = manifest 入册（有 ICIR/健康数据、实际参与体检的子集）。两者定义不同但此前无标注（复检 P1）
+    if n_factors:
+        _factors_note = (f"manifest 入册 {n_factors} 因子 = 有 ICIR/健康数据、实际参与体检的子集；"
+                         f"诊断页因子目录（如 276）= 全量注册口径。两数非矛盾，是「登记 vs 入册」两层")
     return {
         "ok": True,
         "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "opp_date": opp_date,
         "funnel": [
             {"name": "源头数据", "n": bars_rows, "desc": "bars.db qfq 全市场日线行数（2010-2026，5818 只）"},
-            {"name": "因子库", "n": n_factors, "desc": "因子池 manifest（123 因子）"},
+            {"name": "因子库", "n": n_factors, "desc": _factors_note or "因子池 manifest（入册口径）"},
             {"name": "硬过滤通过", "n": n_passed, "desc": "非ST/退市/市值≥50亿/流动性≥0.1亿（daily_signal）"},
             {"name": "机会池", "n": opp_n, "desc": "全市场信号机会（长线）"},
             {"name": "Pitch 候选", "n": pitch_total, "desc": f"长线 {pitch_n} + 短线 {tech_n}，通过门槛/直通/共识"},
@@ -1982,9 +2003,14 @@ def live_review() -> dict:
             "code": code, "name": pe.get("name", code),
             "decide_date": b.get("date"), "env_level": b.get("env_level") or "—",
             "env_score": b.get("env_score"),
+            # ★复检修复（2026-12-13）：env_score 口径显式化——这是"决策时点快照"（审批当刻的环境分留痕），
+            #   与 /api/timing 的当前值、daily_signal 的当日值不是同一时刻，不能互相比较（复检报告"五读数"P0 的澄清）。
+            #   修复动作：决策留痕标注口径 + 压力测试隔离标注 + 名称兜底（不再用代码冒充名称）
+            "env_score_note": "决策时点快照（审批当刻环境分，非当前值）" if b.get("env_score") is not None else None,
+            "test_record": bool(str(b.get("note") or "").startswith("stress")),
             "entry_date": pe.get("entry_date"),
             "otype": _ot,
-            "otype_name": (_ts or {}).get("label", _ot),
+            "otype_name": (_ts or {}).get("label", _ot) or None,
             "type_status": _ts["action"] if _ts else None,
             "t1": (fw.get("t1") or {}).get("ret"),
             "t5": (fw.get("t5") or {}).get("ret"),
@@ -1992,6 +2018,8 @@ def live_review() -> dict:
             "latest": (fw.get("latest") or {}).get("ret"),
             "in_pool": bool(pe),
         }
+        if not row["name"] or row["name"] == code:
+            row["name"] = _name_fallback(code) or code
         rows.append(row)
     # ★2026-08-11 百轮#60：审批质量分层统计——按环境档位（适合/谨慎/不适合/历史未记）× T+1 表现
     #   样本积累后回答"我在什么环境下审批的质量最高"（env_level 08-11 起留痕，历史审批归"未记"）
@@ -3021,6 +3049,20 @@ def live_timing_dash() -> dict:
                 _tjj = json.loads(Path(_tf[-1]).read_text(encoding="utf-8"))
                 out["temp_components"] = _tjj.get("components", {})
                 out["temp_zone"] = _tjj.get("zone", "")
+                # ★复检修复（2026-12-13）：温度构成可复算化——原页面只展示原始分位分值（标注"贡献"），
+                #   与温度值 11.7 对不上（复检报告 P0"68.3 vs 11.7"）。权重就在同一份 JSON 里但未透出。
+                #   现补 temp_weights + temp_weighted（原始分×权重=加权贡献，Σ加权贡献=温度值，可逐项复算）
+                #   旧格式快照无 weights 字段 → 用代码级权威权重兜底（与 data/build_market_sentiment.py 同源）
+                _tw = _tjj.get("weights") or {
+                    "赚钱效应": 0.25, "市场动能": 0.25, "创新高强度": 0.15,
+                    "量能水平": 0.15, "拥挤热度": 0.20}
+                if _tw:
+                    out["temp_weights"] = _tw
+                    out["temp_weighted"] = {
+                        k: round(float(v) * float(_tw[k]), 2)
+                        for k, v in _tjj.get("components", {}).items() if k in _tw and v is not None
+                    }
+                    out["temp_scale"] = _tjj.get("scale") or "0-100，50=近端历史中位；越低越恐慌（逆向买入区）"
         except Exception as _deg_e:
             deg_add('情绪温度原始序列', _deg_e)
         # 2b) ★风格历史（pitch 页「择时轮动日历」时间轴的数据源）

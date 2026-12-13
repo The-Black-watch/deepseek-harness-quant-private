@@ -1055,9 +1055,26 @@ class Handler(BaseHTTPRequestHandler):
                 import os as _os0
                 _tf0 = sorted(_tg0.glob(str(OUTPUT / "timing_system_*.json")), key=_os0.path.getmtime)
                 _tm_score = None
+                _tm_level = ""
                 if _tf0:
                     _td0 = json.loads(Path(_tf0[-1]).read_text(encoding="utf-8"))
                     _tm_score = _td0.get("score")
+                    _tm_level = _td0.get("level") or ""
+                # ★复检修复（2026-12-13）L0 拦截升级（告警→拦截）：
+                #   ① env_level=「不适合买入」→ 所有类型买入硬拒绝（原只拦 revalue/tech_sentiment）
+                if rec.get("action") == "buy" and _tm_level == "不适合买入":
+                    return self._send_json({
+                        "ok": False,
+                        "error": (f"L0 门控拦截：当前环境档位「不适合买入」（择时 score={_tm_score:.0f}）下"
+                                  f"禁止新增任何买入——告警已升级为硬约束（复检报告 P0）。"
+                                  f"环境恢复「谨慎买入」及以上后自动放行"),
+                        "gate": {"env_level": _tm_level, "score": _tm_score, "blocked_all": True}}, 403)
+                #   ② 压力测试备注（stress-*）永不入真实持仓——测试数据隔离（复检报告 P0：圣晖/老凤祥污染）
+                if rec.get("action") == "buy" and str(rec.get("note") or "").startswith("stress"):
+                    return self._send_json({
+                        "ok": False,
+                        "error": "测试数据隔离：note 以 stress 开头的买入拒绝写入真实持仓（请使用独立测试账户）",
+                        "gate": {"stress_isolated": True}}, 403)
                 # ★配置化：门控阈值不再硬编码 40（与前端 decide.js 同源，读 config/risk.defensive_score_min）
                 sys.path.insert(0, str(BASE))
                 from data.app_config import get as _cfg_get

@@ -191,24 +191,26 @@ def _stop_safety_score(code: str, df: pd.DataFrame) -> tuple:
     return float(np.clip(score, 0.05, 0.95)), round(stop, 2), round(atr, 2)
 
 
-def _dragon_tiger_score(code: str) -> float:
-    """③ 龙虎榜分（0-1）：top_list 净买/机构席位（moneyflow_verify，失败降级 0.5 中性——不拉低不拉高）"""
+def _dragon_tiger_score(code: str) -> tuple:
+    """③ 龙虎榜分（0-1）：top_list 净买/机构席位。返回 (score, ok)。
+    ★复检修复（2026-12-13）：数据不可用原降级 0.5 中性常数——常数项占 10% 权重无区分度，
+    现改标 ok=False，调用处剔除该权重并重归一化（常数项不再冒充有效评分）"""
     try:
         from data import moneyflow_verify as mv
         v = mv.verify_breakout(code, datetime.now().strftime("%Y-%m-%d"))
         if v and v.get("verdict") == "REAL":
-            return 0.85
+            return 0.85, True
         if v and v.get("verdict") == "FAKE":
-            return 0.05
+            return 0.05, True
         # UNKNOWN：尝试净买额
         tl = (mv._cache.get("tl") or {}).get("data")
         if tl is not None and len(tl):
             row = tl[tl["ts_code"] == code]
             if len(row) and row.iloc[0].get("net_amount", 0) > 0:
-                return 0.65
-        return 0.5   # 数据不可用 → 中性（不干扰短线表现+止损主评判）
+                return 0.65, True
+        return 0.5, False   # 数据不可用 → 中性值 + ok=False（权重剔除）
     except Exception:
-        return 0.5
+        return 0.5, False
 
 
 def _name_map():
@@ -304,7 +306,7 @@ def build() -> Path:
         code = r["code"]
         stop_s, stop_px, atr = _stop_safety_score(code, df)
         short_s = _short_term_score(r)
-        dt_s = _dragon_tiger_score(code)
+        dt_s, dt_ok = _dragon_tiger_score(code)
         emo_s = float(np.clip(0.3 + r["limup_cnt"] * 0.15 + min(r["consec_max"], 3) * 0.05 + min(r["active"], 6) * 0.04, 0.1, 0.95))
         # ★2026-08-11 EV-1 深化接入：涨停次日高开诱多（>5% = 出货信号，T+1 日内 -1.63%）→ 扣分 + 标记
         trap = _open_premium_trap(code, df)
@@ -312,14 +314,29 @@ def build() -> Path:
         if trap.get("trap"):
             short_s = max(short_s * 0.7, 0.15)     # 诱多确认 → 短线表现分打 7 折
             trap_note = f"·高开诱多(次日溢价{trap['premium_pct']:.0%}>5%)"
-        # ★用户要求：评判着重 ① 买入后短线表现 ② 带止损 → 权重 短线表现 40 / 止损 30 / 情绪 20 / 龙虎榜 10
-        score = round(40 * short_s + 30 * stop_s + 20 * emo_s + 10 * dt_s, 1)
+        # ★2026-08-11 用户要求：评判着重 ① 买入后短线表现 ② 带止损 → 权重 短线表现 40 / 止损 30 / 情绪 20 / 龙虎榜 10
+        # ★复检修复（2026-12-13）：常数项治理——龙虎榜数据不可用(ok=False)→剔除该权重重归一化；
+        #   止损安全触顶 0.95（距止损空间≥13% 饱和）→ 标注区分度有限。评分不再被 40% 常数项主导。
+        _w = {"短线表现": 40.0, "止损安全": 30.0, "情绪": 20.0, "龙虎榜": 10.0}
+        _dropped = []
+        if not dt_ok:
+            _w.pop("龙虎榜"); _dropped.append("龙虎榜(数据缺失)")
+        _tw_sum = sum(_w.values())
+        score = round(sum(_w[k] * v for k, v in
+                          {"短线表现": short_s, "止损安全": stop_s, "情绪": emo_s,
+                           "龙虎榜": dt_s}.items() if k in _w) / _tw_sum * 100, 1)
         # ★2026-08-11 打分拆解（前端展示：各维度分 + 权重）
         score_breakdown = {
             "短线表现": round(short_s, 2), "止损安全": round(stop_s, 2),
             "情绪": round(emo_s, 2), "龙虎榜": round(dt_s, 2),
-            "weights": "40/30/20/10", "formula": "短线表现40%+止损安全30%+情绪20%+龙虎榜10%",
+            "weights": "/".join(f"{int(_w[k])}" for k in ("短线表现", "止损安全", "情绪", "龙虎榜") if k in _w),
+            "weights_base": "40/30/20/10",
+            "formula": "短线表现+止损安全+情绪+龙虎榜（有效权重已重归一化）",
         }
+        if _dropped:
+            score_breakdown["renormalized"] = "、".join(_dropped) + " → 权重剔除后重归一化"
+        if stop_s >= 0.95:
+            score_breakdown["stop_ceiling"] = "止损安全 0.95 触顶（现价距 ATR 止损位≥13%）：真实计算但已饱和，区分度有限"
         # ★2026-08-11 风控（BLOCK 一票否决剔除；WATCH 标注）
         rc = risk_map.get(code, {})
         rk_level = rc.get("level", "NO_DATA")

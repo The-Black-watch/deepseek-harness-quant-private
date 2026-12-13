@@ -51,6 +51,21 @@ def _latest_glob(pat: str, fallback: Path) -> Path:
 STOP_MATRIX_JSON = Path(
     r"data/factorpool/output/combo_reports/stop_matrix_v2.json")
 
+# ★复检修复（2026-12-13）：stop_matrix_v2.json 分包2 一直未交付 → stop_plan 全 null（"字段为空但规则被展示为已生效"）。
+#   内置兜底矩阵：文件缺失/缺类型时使用，note 显式标注"内置默认"——宁可给出可执行参数，也不留 null 假装已接入。
+_DEFAULT_STOP_MATRIX = {
+    "value":          {"stop_loss_pct": 0.15, "time_stop_weeks": 26, "max_drawdown_pct": 0.20,
+                       "trailing_ma": "ma60", "stop_loss_pct_note": "低估值类：-15% 硬止损 / 26 周时间止损"},
+    "quality_gap":    {"stop_loss_pct": 0.18, "time_stop_weeks": 26, "max_drawdown_pct": 0.20,
+                       "trailing_ma": "ma60", "stop_loss_pct_note": "质量折价类：-18% 硬止损 / 26 周时间止损"},
+    "revalue":        {"stop_loss_pct": 0.12, "time_stop_weeks": 13, "max_drawdown_pct": 0.15,
+                       "trailing_ma": "ma20", "stop_loss_pct_note": "重估类：-12% 硬止损 / 13 周时间止损"},
+    "tech_sentiment": {"stop_loss_pct": 0.08, "time_stop_weeks": 3, "max_drawdown_pct": 0.10,
+                       "trailing_ma": "ma10", "stop_loss_pct_note": "短线情绪类：-8% 硬止损 / 3 周时间止损（事件≠持仓）"},
+    "_default":       {"stop_loss_pct": 0.15, "time_stop_weeks": 13, "max_drawdown_pct": 0.18,
+                       "trailing_ma": "ma20", "stop_loss_pct_note": "兜底默认：-15% 硬止损 / 13 周时间止损"},
+}
+
 MAX_POSITIONS = 5          # 用户纪律：持股 ≤ 5 只
 
 
@@ -157,13 +172,19 @@ def _risk_map() -> dict:
 # ============ B-11 配合：otype / stop_plan（AI-1 提供，AI-2 的 position_stop_check 只读消费） ============
 
 def _load_stop_matrix() -> dict:
-    """止损矩阵 v2（分包2 交付）：{otype: {stop_loss_pct/time_stop_weeks/max_drawdown_pct/trailing_ma}}"""
+    """止损矩阵 v2（分包2 交付）：{otype: {stop_loss_pct/time_stop_weeks/max_drawdown_pct/trailing_ma}}
+    ★复检修复（2026-12-13）：文件缺失 → 回退内置 _DEFAULT_STOP_MATRIX（原返回 {} 导致 stop_plan 全 null）"""
     if not STOP_MATRIX_JSON.exists():
-        return {}
+        return _DEFAULT_STOP_MATRIX
     try:
-        return json.loads(STOP_MATRIX_JSON.read_text(encoding="utf-8"))
+        m = json.loads(STOP_MATRIX_JSON.read_text(encoding="utf-8"))
+        # 文件存在但缺 _default/具体类型 → 逐类型补内置默认（文件值优先）
+        for k, v in _DEFAULT_STOP_MATRIX.items():
+            if k not in m:
+                m[k] = v
+        return m
     except Exception:
-        return {}
+        return _DEFAULT_STOP_MATRIX
 
 
 def _otype_of(code: str):
@@ -200,9 +221,11 @@ def _name_of(code: str):
 
 
 def stop_plan_for(otype, matrix: dict = None) -> dict:
-    """按 otype 从止损矩阵 v2 生成 stop_plan（无 otype/矩阵缺失 → _default 兜底）"""
+    """按 otype 从止损矩阵 v2 生成 stop_plan（无 otype/矩阵缺失 → _default 兜底）
+    ★复检修复（2026-12-13）：source 区分文件版/内置默认版——不再让「兜底默认」冒充「分包2 交付」"""
     matrix = matrix if matrix is not None else _load_stop_matrix()
     row = matrix.get(otype) or matrix.get("_default") or {}
+    from_file = bool(STOP_MATRIX_JSON.exists() and matrix.get(otype))
     return {
         "otype": otype or "unknown",
         "stop_loss_pct": row.get("stop_loss_pct"),
@@ -210,17 +233,22 @@ def stop_plan_for(otype, matrix: dict = None) -> dict:
         "max_drawdown_pct": row.get("max_drawdown_pct"),
         "trailing_ma": row.get("trailing_ma"),
         "note": (row.get("stop_loss_pct_note") or "")[:100],
-        "source": "stop_matrix_v2.json（分包2 交付）",
+        "source": ("stop_matrix_v2.json（分包2 交付）" if from_file
+                   else "内置默认矩阵（stop_matrix_v2.json 未交付，参数可执行）"),
     }
 
 
 def _ensure_legacy_fields(d: dict):
-    """兼容旧持仓：补 otype/stop_plan 缺失字段（旧持仓无类型 → _default 止损计划）"""
+    """兼容旧持仓：补 otype/stop_plan 缺失字段（旧持仓无类型 → _default 止损计划）
+    ★复检修复（2026-12-13）：stop_plan 存在但参数全 null（旧空矩阵产物）→ 重生成，不留 null 假已接入"""
     matrix = _load_stop_matrix()
     for p in d.get("positions", []):
+        if p.get("status") not in ("holding", "over_limit"):
+            continue
         if "otype" not in p:
             p["otype"] = _otype_of(p.get("code"))
-        if "stop_plan" not in p:
+        sp = p.get("stop_plan") or {}
+        if "stop_plan" not in p or not sp.get("stop_loss_pct"):
             p["stop_plan"] = stop_plan_for(p.get("otype"), matrix)
     return d
 
@@ -242,11 +270,40 @@ def sync_from_decisions() -> dict:
     risk = _risk_map()
     matrix = _load_stop_matrix()
     added, over_limit, skipped = [], [], []
+    # ★复检修复（2026-12-13）：rejected 收集被拦截的买入（原 over_limit 只打标签照样入 positions → 告警不拦截）
+    rejected = []
+    # 当前环境档位（L0 单一事实源：最新 timing_system 快照）——"不适合买入"时禁止新增买入
+    _env_level = None
+    try:
+        import glob as _tg
+        import os as _os
+        _tf = sorted(_tg.glob(str(BASE / "output" / "timing_system_*.json")), key=_os.path.getmtime)
+        if _tf:
+            _td = json.loads(Path(_tf[-1]).read_text(encoding="utf-8"))
+            _env_level = _td.get("level") or None
+    except Exception:
+        pass
     for rec in decisions:
         if rec.get("action") != "buy":
             continue
         code = rec.get("code")
         if not code or code in existing:
+            continue
+        # ★复检修复（2026-12-13）③：压力测试数据隔离——note 以 stress 开头的决策永不入真实持仓
+        _note = str(rec.get("note") or "")
+        if _note.startswith("stress"):
+            rejected.append({"code": code, "reason": "压力测试数据，隔离不入真实持仓（P0）"})
+            continue
+        # ★复检修复（2026-12-13）①：环境档位拦截——env_level=不适合买入（决策留痕或当前快照）→ 拒绝买入
+        _rec_env = rec.get("env_level") or ""
+        if _rec_env == "不适合买入" or _env_level == "不适合买入":
+            rejected.append({"code": code,
+                             "reason": f"L0 环境档位「不适合买入」（决策留痕:{_rec_env or '—'} / 当前:{_env_level or '—'}），禁止新增买入"})
+            continue
+        # ★复检修复（2026-12-13）②：风控拦截——BLOCK 拒绝；NO_DATA 标注后仍放行（观察），WATCH 降为人工确认提示
+        _rk = risk.get(code)
+        if _rk == "BLOCK":
+            rejected.append({"code": code, "reason": "风控 BLOCK：红旗命中，禁止买入"})
             continue
         # ★2026-08-12 十轮#172 防御：entry_date 早于最新交易日 7 天视为历史已完成（清零/复盘后不复位持仓）
         try:
@@ -275,29 +332,38 @@ def sync_from_decisions() -> dict:
             "exit": None,
         }
         if len([p for p in d["positions"] if p["status"] == "holding"]) >= MAX_POSITIONS:
-            pos["status"] = "over_limit"
+            # ★复检修复（2026-12-13）④：超限 = 拒绝（原降级 over_limit 状态照样入 positions，"标记不拦截"）
+            rejected.append({"code": code,
+                             "reason": f"持仓已达上限 {MAX_POSITIONS} 只：名额淘汰拒绝，不降级入仓"})
             over_limit.append(code)
-        else:
-            added.append(code)
+            continue
+        added.append(code)
         d["positions"].append(pos)
         existing.add(code)
     _save(d)
-    return {"added": added, "over_limit": over_limit, "skipped": skipped}
+    return {"added": added, "over_limit": over_limit, "skipped": skipped,
+            "rejected": rejected,
+            "env_level": _env_level}
 
 
 def sell(code: str, price: float = None, reason: str = "manual") -> dict:
-    """卖出：holding → exit，写入 history"""
+    """卖出：holding → exit，写入 history 并**从 positions 移除**（回合归档只留一处）
+    ★复检修复（2026-12-13）：原实现 exit 条目留在 positions + 又写 history → 000995 出现
+    exit/holding 双条目，持仓计数不可信。现在 positions 只含未平仓记录，回合信息归 history。"""
     d = _load()
     target = None
+    keep = []
     for p in d["positions"]:
         if p["code"] == code and p["status"] in ("holding", "over_limit"):
             p["status"] = "exit"
             p["exit"] = {"date": datetime.now().strftime("%Y-%m-%d"),
                          "price": price, "reason": reason}
             target = p
-            break
+        else:
+            keep.append(p)
     if target is None:
         return {"error": f"{code} 不在持仓中"}
+    d["positions"] = keep          # ★从持仓表移除已平仓条目（单一事实：未平仓=positions，已平仓=history）
     d["history"].append({
         "code": code, "name": target.get("name", code),
         "entry_date": target.get("entry_date"), "exit_date": target["exit"]["date"],
