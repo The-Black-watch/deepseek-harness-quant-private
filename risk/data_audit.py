@@ -207,9 +207,12 @@ class DataAuditor:
                 cov = (len(recent_delisted) - len(missing)) / len(recent_delisted) * 100
                 # 有缺失即 FAIL（幸存者偏差直接影响回测可信度，非 WARN 级）
                 status = "PASS" if not missing else "FAIL"
-                self._add("A3", "完整性", "退市股覆盖（幸存者偏差）", status,
-                          f"2019 后终止上市 {len(recent_delisted)} 只，缓存覆盖 {cov:.1f}%"
-                          f"（缺 {len(missing)} 只，样本: {sorted(list(missing))[:5]}）→ 回测收益虚高风险",
+                if missing:
+                    detail = (f"2019 后终止上市 {len(recent_delisted)} 只，缓存覆盖 {cov:.1f}%"
+                              f"（缺 {len(missing)} 只，样本: {sorted(list(missing))[:5]}）→ 回测收益虚高风险")
+                else:
+                    detail = f"2019 后终止上市 {len(recent_delisted)} 只，缓存覆盖 100.0%（缺 0 只）→ 幸存者偏差已从数据层消除"
+                self._add("A3", "完整性", "退市股覆盖（幸存者偏差）", status, detail,
                           "F-2: 补拉缺失退市股（2019-退市日）后重跑 v3 验收")
 
         few = cur.execute("SELECT COUNT(*) FROM (SELECT code FROM daily_bar GROUP BY code HAVING COUNT(*)<?)",
