@@ -157,10 +157,20 @@ def main():
     except Exception:
         _tushare_ok = False
     if not _tushare_ok:
-        # ★2026-08-14 移除 baostock 全市场兜底（原 timeout=7200 几小时，Tushare 偶发失败就卡住整链）
-        #   → 失败即跳过，数据保持 bars.db 现有；17:30 TushareInc / 次日链会自动重试。
-        #   baostock 仍用于历史补拉（backfill_hist_bars.py 独立任务），不在此处做每日兜底。
-        log("  ⚠ Tushare 日线增量失败（已重试）→ 跳过当日增量（数据保持 bars.db 现有；17:30/次日链自动重试）")
+        # ★2026-12-13 全面检查修复：tushare token 缺失/失败时不再静默跳过（12-11 缺数根因）。
+        #   回退 baostock 全市场兜底（实测 ~0.35s/只、5582 只约 30 分钟），补最近 7 天缺口（upsert 幂等）。
+        log("  ⚠ Tushare 日线增量失败 → 回退 baostock 全市场兜底（incremental_daily.py，最近 7 天）")
+        try:
+            _bs_start = (_dt.datetime.now() - _dt.timedelta(days=7)).strftime("%Y-%m-%d")
+            _rb = subprocess.run(
+                [PY, "-X", "utf8", str(BASE / "data" / "incremental_daily.py"),
+                 "--start", _bs_start],
+                capture_output=True, text=True, timeout=3600, encoding="utf-8", errors="replace")
+            log(f"日线增量(baostock 兜底): {(_rb.stdout or '').strip().splitlines()[-1] if (_rb.stdout or '').strip() else '无输出'}")
+        except subprocess.TimeoutExpired:
+            log("  ⚠ baostock 兜底超时（3600s）")
+        except Exception as _be:
+            log(f"  ✗ baostock 兜底异常: {str(_be)[:80]}")
     # 2.5) ★2026-08-14 沪深300 指数刷新（baostock 单指数，秒级）——保证红绿灯数据实时性（收盘后拿到当日指数）
     run_step("沪深300指数刷新", [PY, "-X", "utf8", str(BASE / "data" / "fetch_index_daily.py")], timeout=120)
     # 2.6) ★2026-08-14 择时红绿灯（均线金叉6/12，依赖 bars.db 沪深300 日线，纯本地毫秒级）

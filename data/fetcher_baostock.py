@@ -95,6 +95,13 @@ def fetch_daily(code: str, start_date: str = "2010-01-01", end_date: str = None,
                 bs_code, _FIELDS, start_date=start_date, end_date=end_date,
                 frequency="d", adjustflag=flag)
             if rs.error_code != "0":
+                # ★2026-12-13 会话失效自动续期：baostock 长连接运行一段时间后服务端会话失效
+                #   （10001001 用户未登录），_BAOSTOCK_LOGINED 仍为 True 导致永不重登 → 全链失败。
+                #   检测到未登录时重置登录态并立即重登，下一轮 retry 走新会话。
+                if "10001001" in str(rs.error_code) or "未登录" in str(rs.error_msg):
+                    global _BAOSTOCK_LOGINED
+                    _BAOSTOCK_LOGINED = False
+                    _ensure_login()
                 raise RuntimeError(f"Baostock 查询失败: {rs.error_code} {rs.error_msg}")
             rows = []
             while rs.error_code == "0" and rs.next():
