@@ -18,6 +18,9 @@ harness/home/.credentials.yaml
 
 # ---- 数据（Tushare 协议：不得再分发；请自行获取） ----
 data/cache/
+# ★2026-12-13 幸存者偏差修复：data/cache 是 symlink → data/demo，真实数据在 data/demo 下。
+#   退市清单 data/demo/delisted_list.csv 是「版本化参考数据」（非缓存、无保密协议约束），
+#   必须随 git 提交——否则 backfill_delisted.py 依赖的清单在新环境又是空文件、补数静默空跑。
 data/factorpool/
 data/trash/
 *.db
