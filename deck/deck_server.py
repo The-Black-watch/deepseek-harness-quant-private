@@ -162,6 +162,10 @@ def _resolve_route(path: str) -> Path:
             # ★2026-08-10 产出在 output/ 的路径（daily_signal 等）也搜 output 目录
             matches = [m for m in sorted(OUTPUT.glob(pat), key=lambda x: x.stat().st_mtime)
                        if not any(t in m.name for t in ("stress", "_test", "done", "calib", "_old"))]
+        if not matches and str(f).startswith(str(REPORT)):
+            # ★复检修复（2026-12-13）：/api/audit 产出在 report/ 目录，原 glob 只搜 logs/output 漏掉它 → 时间戳文件永远搜不到 → 404
+            matches = [m for m in sorted(REPORT.glob(pat), key=lambda x: x.stat().st_mtime)
+                       if not any(t in m.name for t in ("stress", "_test", "done", "calib", "_old"))]
         if matches:
             return matches[-1]
     # ★2026-08-11 审批链路修复：/api/pool 读最新含 pitch 的 opp_pool_*.json（原固定名 opportunity_pool.json 是 08-08 旧数据）
