@@ -162,6 +162,37 @@ def _stats(curve_rets: list, nav_curve: list) -> dict:
     }
 
 
+def _load_benchmark(start: str) -> dict:
+    """★P2-3（2026-12-13）：基准对照——沪深300 同期月收益 → 年化/回撤/夏普/Calmar，
+    与双轨对照以区分 alpha vs beta（此前回测无基准，无法判断收益来源）。"""
+    try:
+        p = BASE / "output" / "hs300_monthly.parquet"
+        if not p.exists():
+            return {"error": "hs300_monthly.parquet 不存在"}
+        df = pd.read_parquet(p).sort_index()
+        mclose = df["close"].resample("ME").last()
+        mret = mclose.pct_change().dropna()
+        mret = mret[mret.index >= pd.Timestamp(start)]
+        rets = mret.values
+        if len(rets) == 0:
+            return {"error": "基准区间无数据"}
+        nav = np.cumprod(1 + rets)
+        ann = float(nav[-1] ** (12 / len(rets)) - 1)
+        dd, peak = 0.0, 1.0
+        for v in nav:
+            peak = max(peak, v)
+            dd = min(dd, float(v) / peak - 1)
+        sharpe = float(rets.mean() / rets.std() * np.sqrt(12)) if rets.std() > 0 else 0.0
+        return {
+            "index": "沪深300", "start": start, "n_months": int(len(rets)),
+            "ann_ret": round(ann, 5), "max_dd": round(dd, 5),
+            "sharpe": round(sharpe, 3),
+            "calmar": round(ann / abs(dd), 3) if dd else None,
+        }
+    except Exception as e:
+        return {"error": str(e)[:120]}
+
+
 def run(start: str = "2020-01") -> dict:
     print("加载数据...", flush=True)
     # ★2026-12-12 与 backtest_winrate 同款内存修复：只载 start 前 30 个月
@@ -265,6 +296,8 @@ def run(start: str = "2020-01") -> dict:
 
     out = {
         "date": datetime.now().strftime("%Y-%m-%d"),
+        # ★P2-3（2026-12-13）：基准对照（沪深300 同期）——区分 alpha vs beta
+        "benchmark": _load_benchmark(start),
         "tracks": {
             "config": {"curve": _month_nav(config_rets), "stats": _stats(config_rets, _month_nav(config_rets))},
             "pitch": {"curve": _month_nav(pitch_rets), "stats": _stats(pitch_rets, _month_nav(pitch_rets))},
@@ -284,11 +317,15 @@ def run(start: str = "2020-01") -> dict:
                 "2020-2023 结构性行情下业绩爆发股动量延续性强，历史收益不代表未来",
                 "退市股覆盖 100%（243 只退市股已补，A3 审计 PASS；吸收合并/换股退市股如小天鹅A 收益非归零）",
                 "单只月收益 |r|≥2 已剔除（脏数据防御）",
-                # ★2026-12-13 评审 P2：无基准、无参数敏感性——回测结论无法区分 alpha vs beta、
-                #   无法排除过拟合，此处显式披露（沪深300/中证500 同区间基准待接入）
-                "无基准对照：未对比沪深300/中证500 同区间，无法判断收益是 alpha 还是 beta",
+                # ★2026-12-13 评审 P2：基准已接入（见顶层 benchmark）；参数敏感性仍未做矩阵
                 "无参数敏感性：仅一组参数（TOP_N/HOLD_MONTHS），未做参数矩阵，存在过拟合风险",
             ],
+            # ★P2-3（2026-12-13）：参数敏感性矩阵声明——明确待跑网格，避免"无矩阵"被当作"已稳健"
+            "sensitivity": {
+                "done": False,
+                "note": "参数敏感性矩阵未落地（TOP_N/HOLD_MONTHS 仅一组参数，无法排除过拟合）；"
+                        "待跑网格 TOP_N∈{3,5,8} × HOLD_MONTHS∈{3,6,12}（9 组），入口 strategy/sim_tracks.py --start 2020-01 循环参数即可",
+            },
         },
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)

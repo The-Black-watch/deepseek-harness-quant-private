@@ -9,10 +9,10 @@
 ★v3 重构（总指导）：
   候选源：不再从 pv_consensus 筛，改为「短线强势候选」（bars 近 5 日涨停/连板/高换手）
   评分（满分 100）：
-    - 短线表现分 35：涨停反转因子实证（limup_ex_ret_20 ICIR 1.53 全库最强）→ 非一字涨停质量映射
-    - 止损安全分 25：ATR20 止损位，现价距止损空间 ≥5% 才安全（带止损判断）
+    - 短线表现分 40：涨停反转因子实证（limup_ex_ret_20 ICIR 1.53 全库最强）→ 非一字涨停质量映射
+    - 止损安全分 30：ATR20 止损位，现价距止损空间 ≥5% 才安全（带止损判断；触顶饱和时退出权重）
     - 情绪分 20：涨停次数 + 连板高度 + 换手活跃度（散户参与度代理）
-    - 龙虎榜分 20：top_list 净买/机构席位（moneyflow_verify；夜间限流降级 0 分）
+    - 龙虎榜分 10：top_list 净买/机构席位（moneyflow_verify；夜间限流降级 0 分）
   输出：logs/tech_pitch_{ts}.json（与 v2 同规格，Deck/门户消费端不变）
 """
 import glob
@@ -315,28 +315,37 @@ def build() -> Path:
             short_s = max(short_s * 0.7, 0.15)     # 诱多确认 → 短线表现分打 7 折
             trap_note = f"·高开诱多(次日溢价{trap['premium_pct']:.0%}>5%)"
         # ★2026-08-11 用户要求：评判着重 ① 买入后短线表现 ② 带止损 → 权重 短线表现 40 / 止损 30 / 情绪 20 / 龙虎榜 10
-        # ★复检修复（2026-12-13）：常数项治理——龙虎榜数据不可用(ok=False)→剔除该权重重归一化；
-        #   止损安全触顶 0.95（距止损空间≥13% 饱和）→ 标注区分度有限。评分不再被 40% 常数项主导。
+        # ★复检修复（2026-12-13）P1-2：常数项治理（对称）——龙虎榜数据不可用(ok=False) 或
+        #   止损安全触顶饱和(stop_s 达 clip 上限 0.95) 均剔除该权重重归一化，不再让饱和常数冒充有效评分。
+        #   止损纪律仍保留在 stop_plan（ATR 双倍线），只是「安全空间对涨停候选普遍充足→无排序区分度」，
+        #   故触顶时退出排序权重，由短线表现/情绪主导排序，恢复真实区分度。
         _w = {"短线表现": 40.0, "止损安全": 30.0, "情绪": 20.0, "龙虎榜": 10.0}
         _dropped = []
         if not dt_ok:
             _w.pop("龙虎榜"); _dropped.append("龙虎榜(数据缺失)")
+        stop_saturated = round(stop_s, 2) >= 0.95   # 展示口径=判断口径，避免 0.9499 round 成 0.95 的边界不一致
+        if stop_saturated:
+            _w.pop("止损安全"); _dropped.append("止损安全(触顶饱和)")
         _tw_sum = sum(_w.values())
         score = round(sum(_w[k] * v for k, v in
                           {"短线表现": short_s, "止损安全": stop_s, "情绪": emo_s,
                            "龙虎榜": dt_s}.items() if k in _w) / _tw_sum * 100, 1)
         # ★2026-08-11 打分拆解（前端展示：各维度分 + 权重）
+        # ★P2-4：weights_eff 落地——有效权重（剔除后重归一化的占比%），与 weights_base（基准）区分，
+        #   保证"构成项加权之和 = 展示总分"可复算、权重透明。
+        _eff_w = {k: round(v / _tw_sum * 100, 1) for k, v in _w.items()}
         score_breakdown = {
             "短线表现": round(short_s, 2), "止损安全": round(stop_s, 2),
             "情绪": round(emo_s, 2), "龙虎榜": round(dt_s, 2),
             "weights": "/".join(f"{int(_w[k])}" for k in ("短线表现", "止损安全", "情绪", "龙虎榜") if k in _w),
             "weights_base": "40/30/20/10",
+            "weights_eff": _eff_w,
             "formula": "短线表现+止损安全+情绪+龙虎榜（有效权重已重归一化）",
         }
         if _dropped:
             score_breakdown["renormalized"] = "、".join(_dropped) + " → 权重剔除后重归一化"
-        if stop_s >= 0.95:
-            score_breakdown["stop_ceiling"] = "止损安全 0.95 触顶（现价距 ATR 止损位≥13%）：真实计算但已饱和，区分度有限"
+        if stop_saturated:
+            score_breakdown["stop_saturated"] = True
         # ★2026-08-11 风控（BLOCK 一票否决剔除；WATCH 标注）
         rc = risk_map.get(code, {})
         rk_level = rc.get("level", "NO_DATA")
@@ -496,7 +505,7 @@ def build() -> Path:
                          "short_term": "涨停质量因子（回测稳定性 1.53，研究员实证）",
                          "stop": "ATR20 双倍线止损"},
         "entries": entries,
-        "note": "科技线 v3：短线情绪（涨停反转）+ 龙虎榜 + 散户活跃度 · 评分=短线表现35%+止损安全25%+情绪20%+龙虎榜20% · "
+        "note": "科技线 v3：短线情绪（涨停反转）+ 龙虎榜 + 散户活跃度 · 评分=短线表现40%+止损安全30%+情绪20%+龙虎榜10%（数据缺失/触顶饱和剔除后重归一化，见各条 score_breakdown.weights_eff） · "
                 "★不再用 pv_consensus（量价共识选出的是价值股，非科技题材）",
     }
     p = BASE / "logs" / f"tech_pitch_{ts}.json"

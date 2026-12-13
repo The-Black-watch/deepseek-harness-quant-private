@@ -29,6 +29,11 @@ _chain_cache = {"ts": 0, "data": None} # ★#150 决策链缓存（数据源版�
 
 def _latest_file(pattern: str, subdir: str = "logs") -> Path:
     files = sorted(glob.glob(str(BASE / subdir / pattern)), key=os.path.getmtime)
+    # ★复检修复（2026-12-13）同类排查：排除测试/压力/隔离残留（与 portfolio._latest_glob 同款），
+    #   防 sim_tracks_stress.json / daily_signal_test.json 之类误入"最新"候选集污染展示与决策。
+    #   用 "_test"（带下划线）而非 "test"，避免误伤含 "latest" 的正常文件名。
+    files = [f for f in files
+             if not any(t in Path(f).name for t in ("stress", "_test", "done", "calib", "_old"))]
     return Path(files[-1]) if files else None
 
 
@@ -517,6 +522,7 @@ def live_holdings() -> dict:
     #   与 portfolio.n_holding>0 并存，一边清仓一边递候选。加一致性检测让矛盾显性化，
     #   前端据此提示"环境判断与实盘持仓脱钩，需人工复核仓位"。
     _regime_consistency = None
+    _regime_exit_plan = None
     try:
         _ds_reg = (ds or {}).get("regime") or {}
         _regime_pos = _ds_reg.get("pos")
@@ -524,12 +530,26 @@ def live_holdings() -> dict:
         if _regime_pos is not None and _held:
             _pos = float(_regime_pos)
             if _pos <= 0.0:
+                # ★P1-1（2026-12-13）：检测→减仓工单闭环（原只提示"需人工复核"，结果仍流入决策）。
+                #   regime exit 时生成结构化减仓工单并对每只持仓标记 regime_exit，
+                #   前端据此显示"强制减仓/清仓"可执行入口，而非一句提示；新买入已由审批入口 P0-1 拦截。
+                _regime_exit_plan = {
+                    "action": "reduce_all",
+                    "level": "P0",
+                    "msg": (f"市场状态 {_regime_level or 'exit'}（pos={_pos:.0%}，现金 100%），"
+                            f"但实盘持仓 {len(_held)} 只——触发减仓/清仓工单"),
+                    "positions": [{"code": p.get("code"), "name": p.get("name"),
+                                   "last_price": p.get("last_price")} for p in _held],
+                }
+                for _p in _held:
+                    _p["regime_exit"] = True
+                    _p["regime_exit_level"] = _regime_level or "exit"
                 _regime_consistency = {
                     "conflict": True,
                     "level": "P0",
-                    "msg": (f"择时 regime.pos={_pos}（{_regime_level or 'exit'}）但实盘持仓 {len(_held)} 只——"
-                            f"环境判断与执行层脱钩，需人工复核仓位"),
+                    "msg": _regime_exit_plan["msg"],
                     "regime_pos": _pos, "regime_level": _regime_level, "n_holding": len(_held),
+                    "reduce_plan": _regime_exit_plan,
                 }
             else:
                 _regime_consistency = {"conflict": False,
@@ -539,8 +559,9 @@ def live_holdings() -> dict:
     return {
         "ok": True,
         "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        # ★2026-12-13 评审 P0：regime vs 持仓一致性（展示层显性化矛盾）
+        # ★2026-12-13 评审 P0：regime vs 持仓一致性（展示层显性化矛盾 + P1-1 减仓工单）
         "regime_consistency": _regime_consistency,
+        "regime_exit_plan": _regime_exit_plan,
         # ★#144 UI 联动补全：持仓页数据更新 toast（原无 date/file → 前端"数据已更新"提示失效）
         "date": (pnl or {}).get("date") or (pr or {}).get("date") or "",
         "file": (pnl or {}).get("file") or "",
@@ -2433,16 +2454,34 @@ def live_factor_ranking() -> dict:
                          "src_factors": p.get("src", []),
                          "bt_rank": None, "live_rank": None, "composite": None, "live_eff": 0.0,
                          "layer": None, "net_score": None, "rank": None})
+        # ★P1-3（2026-12-13）：归因失效检测接入排名（原仅 live_factor_perf 里 flag，结果仍流入决策）。
+        #   ≥3 因子 t1_avg/n_pitch 完全相同 = 同批股票被复制到多因子名下，实战归因失去区分度，
+        #   不能再用相同 t1 均值参与实战加权 → 标记 attr_failed + 强制 live_eff=0（纯回测排名）。
+        _dup_avgs = {}
+        for _r in rows:
+            _v = round(_r["t1_avg"], 6) if _r["t1_avg"] is not None else None
+            if _v is not None and (_r["n_pitch"] or 0) > 0:
+                _dup_avgs.setdefault((_v, _r["n_pitch"]), []).append(_r["factor"])
+        _failed_factors = {f for (_v, _n), _fs in _dup_avgs.items() if len(_fs) >= 3 for f in _fs}
+        for _r in rows:
+            _r["attr_failed"] = _r["factor"] in _failed_factors
+        if _failed_factors:
+            out["attr_failure"] = {
+                "flag": True,
+                "failed_factors": sorted(_failed_factors),
+                "msg": (f"归因失效因子 {len(_failed_factors)} 个（≥3 因子 t1_avg/n_pitch 完全相同，"
+                        f"疑似同批股票复制）→ 已禁用实战加权，综合排名退回纯回测"),
+            }
         # 回测排名（|ICIR120| 降序 → 排名 1=最强，方向已由健康表归一化）
         rows.sort(key=lambda x: -x["abs_icir"])
         for i, r in enumerate(rows): r["bt_rank"] = i + 1
-        # 实战排名（live_metric 降序，仅"实战有效"的因子参与——样本不足者不进实战排名）
-        live_rows = [r for r in rows if r["n_pitch"] > 0 and r.get("live_valid")]
+        # 实战排名（live_metric 降序，仅"实战有效"且未归因失效的因子参与——样本不足/复制者不进实战排名）
+        live_rows = [r for r in rows if r["n_pitch"] > 0 and r.get("live_valid") and not r.get("attr_failed")]
         live_rows.sort(key=lambda x: -(x["live_metric"] if x["live_metric"] is not None else -9))
         for i, r in enumerate(live_rows): r["live_rank"] = i + 1
-        # 综合排名分（样本不足的因子 live_eff 强制 0 → 纯回测排名，不失真）
+        # 综合排名分（样本不足/归因失效的因子 live_eff 强制 0 → 纯回测排名，不失真）
         for r in rows:
-            if not r.get("live_valid"):
+            if not r.get("live_valid") or r.get("attr_failed"):
                 r["live_eff"] = 0.0
             else:
                 r["live_eff"] = round(live_w * min(1.0, r["n_pitch"] / max(1.0, min_live)), 3)

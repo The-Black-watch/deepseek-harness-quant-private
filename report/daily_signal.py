@@ -44,7 +44,7 @@ def _latest(pattern_roots):
     for pat, d in pattern_roots:
         cands += glob.glob(str(d / pat))
     cands = [c for c in cands
-             if not any(t in os.path.basename(c) for t in ("test", "done", "calib", "_old"))]
+             if not any(t in os.path.basename(c) for t in ("stress", "_test", "done", "calib", "_old"))]
     if not cands:
         return None
     return Path(sorted(cands, key=lambda p: os.path.getmtime(p))[-1])
@@ -217,11 +217,27 @@ def generate(dry_run=False):
     cash, cash_note = _regime_cash(regime, timing)
     score = timing.get("score")
     thr = float(_cfg("risk.defensive_score_min", 40) or 40)
-    gate_ok = not (isinstance(score, (int, float)) and score < thr)
-    gate_reason = (
-        f"择时 {timing.get('level', '—')}（{score if score is not None else '—'} 分）"
-        + ("" if gate_ok else f" —— 低于防御阈值 {thr:.0f}，暂停新开仓（revalue/tech_sentiment 硬拒绝）")
-    )
+    # ★P0-1（2026-12-13）：仓位闸门与现金比例收敛——regime.pos≤0(exit) 时 gate 必须关，
+    #   不能一边"现金 100%"一边放行候选（原只认择时分，exit 信号对闸门零作用）。
+    _regime_pos_val = None
+    _regime_level_val = None
+    if isinstance(regime, dict) and regime:
+        try:
+            _rl = sorted(regime)[-1]
+            _regime_pos_val = float((regime.get(_rl) or {}).get("pos"))
+            _regime_level_val = (regime.get(_rl) or {}).get("level")
+        except Exception:
+            pass
+    regime_blocked = _regime_pos_val is not None and _regime_pos_val <= 0
+    gate_ok = not (isinstance(score, (int, float)) and score < thr) and not regime_blocked
+    if regime_blocked:
+        gate_reason = (f"市场状态 {_regime_level_val or 'exit'}（月度档位 pos={_regime_pos_val:.0%}，现金 100%）——"
+                       f"暂停新开仓（与「不适合买入」同权）")
+    else:
+        gate_reason = (
+            f"择时 {timing.get('level', '—')}（{score if score is not None else '—'} 分）"
+            + ("" if gate_ok else f" —— 低于防御阈值 {thr:.0f}，暂停新开仓（revalue/tech_sentiment 硬拒绝）")
+        )
 
     n_passed = pool.get("n")
     if n_passed is None:

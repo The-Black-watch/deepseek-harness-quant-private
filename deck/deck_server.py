@@ -157,11 +157,11 @@ def _resolve_route(path: str) -> Path:
         # ★排除测试/归档文件（test/done/calib 等），取真实产出最新
         # ★2026-08-12 百轮后#124：改 mtime 排序（文件名 ASCII 排序会被 _v2 后缀干扰）
         matches = [m for m in sorted(LOGS.glob(pat), key=lambda x: x.stat().st_mtime)
-                   if not any(t in m.name for t in ("test", "done", "calib", "_old"))]
+                   if not any(t in m.name for t in ("stress", "_test", "done", "calib", "_old"))]
         if not matches and str(f).startswith(str(OUTPUT)):
             # ★2026-08-10 产出在 output/ 的路径（daily_signal 等）也搜 output 目录
             matches = [m for m in sorted(OUTPUT.glob(pat), key=lambda x: x.stat().st_mtime)
-                       if not any(t in m.name for t in ("test", "done", "calib", "_old"))]
+                       if not any(t in m.name for t in ("stress", "_test", "done", "calib", "_old"))]
         if matches:
             return matches[-1]
     # ★2026-08-11 审批链路修复：/api/pool 读最新含 pitch 的 opp_pool_*.json（原固定名 opportunity_pool.json 是 08-08 旧数据）
@@ -729,6 +729,36 @@ class Handler(BaseHTTPRequestHandler):
                             _n_stop += 1
                 _d["savings_7pct"] = round(_sav, 0)
                 _d["n_rule_stop"] = _n_stop
+                # ★P2-1（2026-12-13）：回测 vs 实盘胜率缺口对照 + 执行纪律拦截。
+                #   回测胜率（sim_tracks 活跃月口径）vs 实盘胜率（交割单回合口径），缺口≥30pp 即
+                #   "执行纪律失效"——策略没问题、执行有问题（追高/持仓过短），给出硬纪律提示。
+                _discipline = None
+                try:
+                    _stf = sorted(_glob.glob(str(BASE / "logs" / "sim_tracks_*.json")))
+                    if _stf:
+                        _st = _json.loads(open(_stf[-1], encoding="utf-8").read())
+                        _bt_wr = (((_st.get("tracks") or {}).get("config") or {}).get("stats") or {}).get("winrate")
+                        _live_wr = _d.get("win_rate")
+                        if _bt_wr is not None and _live_wr is not None:
+                            _bt_pct = _bt_wr * 100
+                            _gap = round(_bt_pct - _live_wr, 1)
+                            _plr = _d.get("plr")
+                            _breakeven = round(1 / (1 + _plr) * 100, 1) if _plr else None
+                            _discipline = {
+                                "backtest_winrate_pct": round(_bt_pct, 1),
+                                "live_winrate_pct": _live_wr,
+                                "gap_pp": _gap,
+                                "breakeven_winrate_pct": _breakeven,
+                                "alert": bool(_gap >= 30),
+                                "level": "P2" if _gap >= 30 else "ok",
+                                "msg": (f"回测胜率 {_bt_pct:.1f}% vs 实盘 {_live_wr:.1f}%，缺口 {_gap:.1f}pp——"
+                                        f"策略与执行脱钩（执行纪律失效）；盈亏平衡胜率需 ≥{_breakeven}%，实盘差 {round((_breakeven or 0) - _live_wr, 1)}pp。"
+                                        f"建议：暂停主观追高，严守 -7% 止损铁律")
+                                        if _gap >= 30 else "回测与实盘胜率缺口在可接受范围",
+                            }
+                except Exception:
+                    pass
+                _d["discipline_gap"] = _discipline
                 return self._send_json({"ok": True, "review": _d, "file": _files[-1].split("/")[-1]})
             except Exception as e:
                 return self._send_json({"ok": False, "error": str(e)}, 500)
@@ -1060,6 +1090,20 @@ class Handler(BaseHTTPRequestHandler):
                     _td0 = json.loads(Path(_tf0[-1]).read_text(encoding="utf-8"))
                     _tm_score = _td0.get("score")
                     _tm_level = _td0.get("level") or ""
+                # ★P0-1（2026-12-13）：总闸双引擎收敛——读市场状态 dynamic_regime 最新月 pos，
+                #   使 exit 信号与 timing.level 同权进入硬门控（原只认 level，exit 对买入决策零作用）
+                _rg0 = OUTPUT / "dynamic_regime.json"
+                _regime_pos0 = None
+                _regime_level0 = ""
+                if _rg0.exists():
+                    try:
+                        _rgd0 = json.loads(_rg0.read_text(encoding="utf-8"))
+                        if isinstance(_rgd0, dict) and _rgd0:
+                            _rlast0 = sorted(_rgd0.keys())[-1]
+                            _regime_pos0 = (_rgd0[_rlast0] or {}).get("pos")
+                            _regime_level0 = (_rgd0[_rlast0] or {}).get("level") or ""
+                    except Exception:
+                        pass
                 # ★复检修复（2026-12-13）L0 拦截升级（告警→拦截）：
                 #   ① env_level=「不适合买入」→ 所有类型买入硬拒绝（原只拦 revalue/tech_sentiment）
                 if rec.get("action") == "buy" and _tm_level == "不适合买入":
@@ -1069,6 +1113,16 @@ class Handler(BaseHTTPRequestHandler):
                                   f"禁止新增任何买入——告警已升级为硬约束（复检报告 P0）。"
                                   f"环境恢复「谨慎买入」及以上后自动放行"),
                         "gate": {"env_level": _tm_level, "score": _tm_score, "blocked_all": True}}, 403)
+                #   ①b ★P0-1（2026-12-13）：市场状态 exit（regime.pos≤0，现金 100%）与「不适合买入」同权硬拒绝
+                if (rec.get("action") == "buy" and _regime_pos0 is not None
+                        and float(_regime_pos0) <= 0):
+                    return self._send_json({
+                        "ok": False,
+                        "error": (f"L0 门控拦截：市场状态 {_regime_level0 or 'exit'}（regime.pos={float(_regime_pos0):.0%}，"
+                                  f"现金 100%）下禁止新增任何买入——与「不适合买入」同权硬约束（复检 P0-1 总闸收敛）。"
+                                  f"regime 恢复 pos>0 后自动放行"),
+                        "gate": {"regime_pos": float(_regime_pos0), "regime_level": _regime_level0,
+                                 "blocked_all": True}}, 403)
                 #   ② 压力测试备注（stress-*）永不入真实持仓——测试数据隔离（复检报告 P0：圣晖/老凤祥污染）
                 if rec.get("action") == "buy" and str(rec.get("note") or "").startswith("stress"):
                     return self._send_json({

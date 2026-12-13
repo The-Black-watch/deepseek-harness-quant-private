@@ -42,8 +42,12 @@ if not RISK_JSON.exists():
 def _latest_glob(pat: str, fallback: Path) -> Path:
     import glob as _g
     # ★排除固定名（portfolio.json 等被锁残留可能是空/旧内容）：glob * 可匹配空字符会误收固定名
+    # ★复检修复（2026-12-13）P0-2：排除隔离/测试残留——portfolio_stress_test.json 落入
+    #   portfolio_*.json 匹配，mtime 一旦刷新即污染真实持仓。统一排除 stress/_test/calib/done 关键字，
+    #   使隔离文件不再进入"最新持仓"候选集（读真实持仓与压力测试数据彻底隔离）。
     fs = sorted([Path(p) for p in _g.glob(str(BASE / "logs" / pat))
-                 if Path(p).name != fallback.name],
+                 if Path(p).name != fallback.name
+                 and not any(t in Path(p).name for t in ("stress", "_test", "calib", "done"))],
                 key=lambda x: x.stat().st_mtime)
     return fs[-1] if fs else fallback
 
@@ -137,12 +141,71 @@ def _load_latest_trade_date() -> str | None:
         return None
 
 
+def _purge_over_limit(d: dict) -> tuple:
+    """★复检修复（2026-12-13）P0-3：废弃 over_limit 状态——存量 over_limit 僵尸持仓
+    （entry_price=None，无法计盈亏）归档到 history 并移出 positions，持仓口径统一为
+    "positions 只含 holding"。新代码已改"超限=rejected 不入仓"，此函数幂等清理历史遗留。
+    返回 (d, changed)。"""
+    keep, archived = [], 0
+    for p in d.get("positions", []):
+        if p.get("status") == "over_limit":
+            entry = p.get("entry_price")
+            if entry is None:
+                entry = _entry_price_of(p.get("code"), p.get("entry_date") or "")
+            d.setdefault("history", []).append({
+                "code": p.get("code"), "name": p.get("name", p.get("code")),
+                "entry_date": p.get("entry_date"),
+                "exit_date": datetime.now().strftime("%Y-%m-%d"),
+                "entry_price": entry,
+                "exit_price": None,
+                "reason": "over_limit 状态废弃（P0-3 存量清理：超限僵尸持仓归档，不再计入持仓数）",
+                "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            })
+            archived += 1
+        else:
+            keep.append(p)
+    if archived:
+        d["positions"] = keep
+    return d, bool(archived)
+
+
+def _backfill_history_prices(d: dict) -> tuple:
+    """★P2-2（2026-12-13）：history 价格回填——entry_price/exit_price 为 None 的历史回合
+    用 entry_date/exit_date 当日收盘价回填（bars.db），使实盘复盘胜率/盈亏可计算。
+    幂等：仅字段为 None 时回填。返回 (d, changed)。"""
+    changed = False
+    for h in d.get("history", []):
+        if h.get("entry_price") is None and h.get("entry_date"):
+            _e = _entry_price_of(h.get("code"), h.get("entry_date"))
+            if _e is not None:
+                h["entry_price"] = _e
+                changed = True
+        if h.get("exit_price") is None and h.get("exit_date"):
+            _x = _entry_price_of(h.get("code"), h.get("exit_date"))
+            if _x is not None:
+                h["exit_price"] = _x
+                changed = True
+    return d, changed
+
+
 def _load() -> dict:
     # ★2026-08-11 写保护免疫：读最新 portfolio_*.json（时间戳文件）；无则回退固定名
     p = _latest_glob("portfolio_*.json", PORTFOLIO_JSON)
     if p.exists():
         try:
-            return json.loads(p.read_text(encoding="utf-8"))
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if not isinstance(d, dict):
+                raise ValueError("portfolio 非 dict")
+            # ★复检修复（2026-12-13）P0-3 + P2-2：存量 over_limit 归档清理 + history 价格回填
+            #   （幂等，仅在确有改动时落盘一次，避免每次 _load 都写新文件）
+            _changed = False
+            d, _c1 = _purge_over_limit(d)
+            _changed = _changed or _c1
+            d, _c2 = _backfill_history_prices(d)
+            _changed = _changed or _c2
+            if _changed:
+                _save(d)
+            return d
         except Exception:
             pass
     return {"version": 1, "updated_at": None, "max_positions": MAX_POSITIONS,
@@ -243,7 +306,7 @@ def _ensure_legacy_fields(d: dict):
     ★复检修复（2026-12-13）：stop_plan 存在但参数全 null（旧空矩阵产物）→ 重生成，不留 null 假已接入"""
     matrix = _load_stop_matrix()
     for p in d.get("positions", []):
-        if p.get("status") not in ("holding", "over_limit"):
+        if p.get("status") != "holding":
             continue
         if "otype" not in p:
             p["otype"] = _otype_of(p.get("code"))
@@ -266,7 +329,8 @@ def sync_from_decisions() -> dict:
     d = _load()
     d = _ensure_legacy_fields(d)          # ★B-11：旧持仓补 otype/stop_plan
     # ★2026-08-11 修复：existing 含 over_limit——否则同一条 buy 记录每次 sync 都重复 append（实测 002414 累积 5 条）
-    existing = {p["code"] for p in d["positions"] if p["status"] in ("holding", "over_limit")}
+    # ★P0-3（2026-12-13）：over_limit 状态已废弃（存量已归档），existing 只认 holding
+    existing = {p["code"] for p in d["positions"] if p["status"] == "holding"}
     risk = _risk_map()
     matrix = _load_stop_matrix()
     added, over_limit, skipped = [], [], []
@@ -274,6 +338,9 @@ def sync_from_decisions() -> dict:
     rejected = []
     # 当前环境档位（L0 单一事实源：最新 timing_system 快照）——"不适合买入"时禁止新增买入
     _env_level = None
+    # ★P0-1（2026-12-13）：总闸双引擎收敛——市场状态 dynamic_regime 最新月 pos，exit(0) 与"不适合买入"同权拦截
+    _regime_pos = None
+    _regime_level = ""
     try:
         import glob as _tg
         import os as _os
@@ -281,6 +348,13 @@ def sync_from_decisions() -> dict:
         if _tf:
             _td = json.loads(Path(_tf[-1]).read_text(encoding="utf-8"))
             _env_level = _td.get("level") or None
+        _rg = BASE / "output" / "dynamic_regime.json"
+        if _rg.exists():
+            _rgd = json.loads(_rg.read_text(encoding="utf-8"))
+            if isinstance(_rgd, dict) and _rgd:
+                _rlast = sorted(_rgd.keys())[-1]
+                _regime_pos = (_rgd[_rlast] or {}).get("pos")
+                _regime_level = (_rgd[_rlast] or {}).get("level") or ""
     except Exception:
         pass
     for rec in decisions:
@@ -299,6 +373,12 @@ def sync_from_decisions() -> dict:
         if _rec_env == "不适合买入" or _env_level == "不适合买入":
             rejected.append({"code": code,
                              "reason": f"L0 环境档位「不适合买入」（决策留痕:{_rec_env or '—'} / 当前:{_env_level or '—'}），禁止新增买入"})
+            continue
+        # ★P0-1（2026-12-13）：市场状态 exit（regime.pos≤0，现金 100%）与"不适合买入"同权拦截，
+        #   防 sync 通道绕过审批入口直接入仓（双引擎收敛到同一硬门控）。
+        if _regime_pos is not None and float(_regime_pos) <= 0:
+            rejected.append({"code": code,
+                             "reason": f"L0 市场状态 {_regime_level or 'exit'}（pos={float(_regime_pos):.0%}，现金 100%）禁止新增买入"})
             continue
         # ★复检修复（2026-12-13）②：风控拦截——BLOCK 拒绝；NO_DATA 标注后仍放行（观察），WATCH 降为人工确认提示
         _rk = risk.get(code)
@@ -343,7 +423,8 @@ def sync_from_decisions() -> dict:
     _save(d)
     return {"added": added, "over_limit": over_limit, "skipped": skipped,
             "rejected": rejected,
-            "env_level": _env_level}
+            "env_level": _env_level,
+            "regime_pos": _regime_pos, "regime_level": _regime_level}
 
 
 def sell(code: str, price: float = None, reason: str = "manual") -> dict:
@@ -354,7 +435,7 @@ def sell(code: str, price: float = None, reason: str = "manual") -> dict:
     target = None
     keep = []
     for p in d["positions"]:
-        if p["code"] == code and p["status"] in ("holding", "over_limit"):
+        if p["code"] == code and p["status"] == "holding":
             p["status"] = "exit"
             p["exit"] = {"date": datetime.now().strftime("%Y-%m-%d"),
                          "price": price, "reason": reason}
@@ -376,14 +457,14 @@ def sell(code: str, price: float = None, reason: str = "manual") -> dict:
 
 def positions() -> list:
     d = _load()
-    return [p for p in d["positions"] if p["status"] in ("holding", "over_limit")]
+    return [p for p in d["positions"] if p["status"] == "holding"]
 
 
 def status() -> str:
     d = _load()
     lines = [f"持仓 {len([p for p in d['positions'] if p['status']=='holding'])}/{MAX_POSITIONS} 只"]
     for p in d["positions"]:
-        if p["status"] in ("holding", "over_limit"):
+        if p["status"] == "holding":
             lines.append(f"  [{p['status']}] {p['code']} {p['name']} 入{p['entry_date']} "
                          f"目标{p.get('target')} 止损{p.get('stop')} 风控{p.get('risk_level')}")
     if d["history"]:
