@@ -248,7 +248,7 @@ def sentiment_score() -> dict:
     """情绪分 0-100：★v2（2026-08-11 百轮#66）优先消费外包市场情绪温度计
     （market_emotion_temp_v2.json：H5/H23/H30 五指标加权，**越低越恐慌=买入区**）。
     方向修正：原"涨停密度冰点=25分"与实证相反（H30/H31：恐慌底部=加仓区）。
-    zone 映射：恐慌底部90 / 偏冷70 / 中性50 / 偏热30 / 过热15。外包缺失 → bars 兜底。"""
+    zone 映射：极寒/恐慌（买入区）85 / 偏冷70 / 中性50 / 偏热30 / 过热15。外包缺失 → bars 兜底。"""
     # ★外包温度计优先（五指标：宽度/行业轮动/涨停情绪/动量/分化修正）
     try:
         for _sd in ("data/factorpool/output",
@@ -259,19 +259,24 @@ def sentiment_score() -> dict:
                 temp = _f(d.get("temp"))
                 zone = str(d.get("zone", ""))
                 if temp is not None:
-                    zm = {"恐慌底部": 90, "偏冷": 70, "中性": 50, "偏热": 30, "过热": 15}
-                    sc = 50
+                    # ★修复（2026-12-13 二轮评审）：温度计 zone 词表与择时映射键错位
+                    # 温度计实际输出：极寒（恐慌买入区）/偏冷（布局区）/中性/偏热/过热（警惕）
+                    # 旧键 "恐慌底部" 在"极寒（恐慌买入区）"中不命中，又因 zone 含"恐慌"跳过线性兜底
+                    #   → 最恐慌（最该买入）的一档情绪分被错误锁死为 50。
+                    # 修复：键改为"恐慌/极寒"（子串可命中"极寒（恐慌买入区）"），分值 85 与全系统
+                    #   "恐慌买入区"统一（breadth 恐慌区=85、涨停情绪活跃封顶 85）。
+                    zm = {"恐慌": 85, "极寒": 85, "偏冷": 70, "中性": 50, "偏热": 30, "过热": 15}
+                    sc = None
                     for k, v in zm.items():
                         if k in zone:
                             sc = v
                             break
-                    # 无 zone 匹配时线性反向（越低越恐慌=高分）
-                    if sc == 50 and "恐慌" not in zone and "偏冷" not in zone and "偏热" not in zone and "过热" not in zone:
+                    if sc is None:
+                        # 未知 zone：连续线性反向（temp 越低越恐慌 → 分越高）
                         sc = round(max(15, min(95, 100 - temp * 0.8)), 1)
-                    # ★#351 精简 note：结论式（"越低越恐慌=买入区"实证 → 说明页）
+                    # ★#351 精简 note + ★修复 short 嵌套括号残留（按 score 分档，与 breadth 一致）
                     note = f"市场温度 {temp:.0f}/100（{zone}）"
-                    _short = (zone.replace("🔥", "").replace("🟢", "").replace("底部", "")
-                              .replace("（加仓区）", "").replace("买入区", "").strip()) or "中性"
+                    _short = "恐慌" if sc >= 80 else ("偏冷" if sc >= 60 else ("中性" if sc >= 40 else ("偏热" if sc >= 30 else "过热")))
                     return {"score": sc, "note": note, "short": _short}
                 break
     except Exception:
