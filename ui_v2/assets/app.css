@@ -422,6 +422,23 @@ div:empty[id$="-box"]:not(#chain-box) { animation: lw-loading-breathe 1.6s var(-
   .v2-summary .mini { display:block; margin-top:2px; text-wrap:pretty; }
   /* 摘要卡内因子胶囊（boost/trim）在窄屏放大间距，避免相邻胶囊色块紧贴被误读为文字粘连 */
   .v2-summary .tag-st { margin: 2px 6px 2px 0 !important; }
+  /* ★2026-12-13 内联两列 grid 窄屏强制单列：风控层 6 分组/分级预警/综合排名分组等
+     卡片在 390px 两列各仅约 176px，标题「通过风控 59 个…」与 4 列表格被挤破卡片
+     （实测卡片 417px 溢出容器 366px，标题截断成「通过风…」、表格文字重叠）。
+     属性选择器兜底所有内联 grid-template-columns:1fr 1fr（排除三列），单列后纵向堆叠。 */
+  div[style*="grid-template-columns:1fr 1fr"]:not([style*="1fr 1fr 1fr"]) { grid-template-columns: 1fr !important; }
+  /* ★2026-12-13 卡片在窄屏可收缩 + 标题可换行：长 tag（「通过风控 59 个 · 有效 ·
+     可正常用于选股」内容宽 433px）把单列卡片从 366px 撑宽到 483px 溢出容器。
+     .v2-card 作为 grid/flex 子项默认 min-width:auto 不收缩 → 加 min-width:0；
+     h2 是 flex，tag 不换行 → 允许 wrap 并让 tag 文字自然折行。 */
+  .v2-card { min-width: 0; }
+  .v2-card h2 { flex-wrap: wrap; }
+  .v2-card h2 .tag { min-width: 0; white-space: normal; }
+  /* ★2026-12-13 窄屏表格列内边距收紧：4 列（因子/状态/ICIR120/t120）在 314px 卡片内
+     原 padding 12px 导致内容宽 333px、t120 表头被右缘截 19px（只能横向滑动才能看全）。
+     收紧到 6px 后 4 列可完整放下，避免不必要的横向滚动。 */
+  .v2-card table thead th { padding: 8px 6px; }
+  .v2-card table tbody td { padding: 7px 6px; }
 }
 @media (max-width: 420px) {
   .pt-kpi, .v2-kpi { grid-template-columns:1fr !important; }
