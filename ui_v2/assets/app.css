@@ -389,7 +389,10 @@ div:empty[id$="-box"]:not(#chain-box) { animation: lw-loading-breathe 1.6s var(-
 @media (max-width: 720px) {
   /* 内容区：全宽、缩小内边距 */
   body, body.sb-collapsed { padding-left: 0 !important; }
-  .v2-wrap { padding: 12px !important; }
+  /* ★2026-12-13 手机端上下留白：顶部给悬浮展开按钮(36px@top:10px)留出空间，
+     避免遮挡「因子/市场拥挤度」等标题；底部给平台分享页底部栏留出空间，
+     避免遮挡卡片末行（「通过风控 59 个…」被输入栏截断）。 */
+  .v2-wrap { padding: 56px 12px 84px !important; }
   /* 展开侧栏按钮固定在左上，层级高于内容 */
   .sb-toggle-open { left: 10px; top: 10px; z-index: 200; }
   /* 侧栏展开时加半透明遮罩，点击空白处收起（遮罩由 JS 注入 .sb-mobile-mask） */
@@ -412,7 +415,13 @@ div:empty[id$="-box"]:not(#chain-box) { animation: lw-loading-breathe 1.6s var(-
      改块级后 span 按普通文本流换行，pills 自然折行不再裁切；text-wrap:pretty 避免末行单字成行 */
   .v2-summary { display:block; }
   .v2-summary .tm { display:block; margin-bottom:4px; }
-  .v2-summary .mini { text-wrap:pretty; }
+  /* ★2026-12-13 摘要卡每个 mini 独立成行：修复多 span 无空格粘连
+     （「2026-12-09」+「252 日分位」粘成「2026-12-09252 日分位」、
+       「vol_std_20」+「EXT」粘成「vol_std_20EXT」）。块级后各行自然换行，
+       pills（tag-st）在 mini 内部仍按普通文本流折行；text-wrap:pretty 避免末行单字成行 */
+  .v2-summary .mini { display:block; margin-top:2px; text-wrap:pretty; }
+  /* 摘要卡内因子胶囊（boost/trim）在窄屏放大间距，避免相邻胶囊色块紧贴被误读为文字粘连 */
+  .v2-summary .tag-st { margin: 2px 6px 2px 0 !important; }
 }
 @media (max-width: 420px) {
   .pt-kpi, .v2-kpi { grid-template-columns:1fr !important; }
