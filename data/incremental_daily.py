@@ -30,7 +30,10 @@ def load_codes():
     600519.SH 不一致 → 双格式重复。ensure_daily 内部会 to_bs_code 转换，直接传标准格式即可。
     """
     con = sqlite3.connect(BASIC_DB)
-    codes = [r[0] for r in con.execute("SELECT code FROM stock_basic").fetchall()]
+    # ★2026-12-13 过滤北交所：baostock 不覆盖 .BJ（to_bs_code 直接抛 ValueError），
+    #   全市场补拉会在北交所段连续失败触发熔断误报。北交所历史从未入 bars.db（沪深 5224 只为准）。
+    codes = [r[0] for r in con.execute(
+        "SELECT code FROM stock_basic WHERE code NOT LIKE '%.BJ'").fetchall()]
     con.close()
     return codes
 
