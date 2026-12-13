@@ -3159,9 +3159,13 @@ def live_timing_dash() -> dict:
                          key=os.path.getmtime)
             if _cf:
                 _cd = json.loads(Path(_cf[-1]).read_text(encoding="utf-8"))
+                # ★2026-12-13 字段名兼容（同 factor_dash）：本地产出 mkt/pctile/n_crowded，
+                #   旧环境写 crowding_mkt/crowding_pctile_252/n_crowded_stocks，两种都读。
                 out["crowding"] = {
-                    "mkt": _cd.get("crowding_mkt"), "pctile": _cd.get("crowding_pctile_252"),
-                    "zone": _cd.get("zone"), "n_crowded": _cd.get("n_crowded_stocks"),
+                    "mkt": _cd.get("mkt") if _cd.get("mkt") is not None else _cd.get("crowding_mkt"),
+                    "pctile": _cd.get("pctile") if _cd.get("pctile") is not None else _cd.get("crowding_pctile_252"),
+                    "zone": _cd.get("zone"),
+                    "n_crowded": _cd.get("n_crowded") if _cd.get("n_crowded") is not None else _cd.get("n_crowded_stocks"),
                     "date": _cd.get("date"),
                 }
         except Exception as _deg_e:
@@ -3254,9 +3258,15 @@ def live_factor_dash() -> dict:
         _cf = sorted(glob.glob(_SD + "/crowding_*.json"), key=os.path.getmtime)
         if _cf:
             _cj = json.loads(Path(_cf[-1]).read_text(encoding="utf-8"))
+            # ★2026-12-13 字段名兼容：本地产出用 mkt/pctile/n_crowded（旧环境写
+            #   crowding_mkt/crowding_pctile_252/n_crowded_stocks）。此前直接读旧名，
+            #   导致页面「市场拥挤度 — / 拥挤 — 只」——数据早算好（mkt 2.768 /
+            #   pctile 0.028 / n_crowded 70）却读成 null。
             out["crowding"] = {
-                "mkt": _cj.get("crowding_mkt"), "pctile": _cj.get("crowding_pctile_252"),
-                "zone": _cj.get("zone"), "n_crowded": _cj.get("n_crowded_stocks"),
+                "mkt": _cj.get("mkt") if _cj.get("mkt") is not None else _cj.get("crowding_mkt"),
+                "pctile": _cj.get("pctile") if _cj.get("pctile") is not None else _cj.get("crowding_pctile_252"),
+                "zone": _cj.get("zone"),
+                "n_crowded": _cj.get("n_crowded") if _cj.get("n_crowded") is not None else _cj.get("n_crowded_stocks"),
                 "date": _cj.get("date"),
             }
         # 5) FRC 风控系数
