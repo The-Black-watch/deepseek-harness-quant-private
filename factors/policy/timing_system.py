@@ -400,10 +400,10 @@ def _style_state() -> dict:
         _sf = _snapshot_fresh()   # ★#135 快照内容日期新鲜度检查（复用，统一读取点）
         d = _sf.get("snap")
         if not d:
-            return {"style": "未知", "note": "外包快照缺失", "divergence_60": None, "ind_breadth_60": None,
+            return {"style": "未知", "note": "外包快照缺失——风格不参与决策（回归纯环境档）", "divergence_60": None, "ind_breadth_60": None,
                     "fresh": False}
         if not _sf.get("fresh"):
-            return {"style": "未知", "note": f"外包快照内容滞后 {_sf.get('lag_days')} 天（{d.get('date')}），风格暂不判定",
+            return {"style": "未知", "note": f"外包快照内容滞后 {_sf.get('lag_days')} 天（{d.get('date')}），风格暂不判定（不参与决策）",
                     "divergence_60": _f(d.get("divergence_60")), "ind_breadth_60": _f(d.get("ind_breadth_60")),
                     "fresh": False, "snap_file": _sf.get("file")}
         ib = _f(d.get("ind_breadth_60"))
@@ -412,7 +412,7 @@ def _style_state() -> dict:
         #   crowding_pctile>0.8=市场过热（C-10 实证：拥挤度 Q5 未来20日仅 +0.19% vs Q1 +2.45%）
         cp = _f(d.get("crowding_pctile"))
         if ib is None and dv is None and cp is None:
-            return {"style": "未知", "note": "外包快照无风格字段", "divergence_60": dv, "ind_breadth_60": ib}
+            return {"style": "未知", "note": "外包快照无风格字段——风格不参与决策（回归纯环境档）", "divergence_60": dv, "ind_breadth_60": ib}
         # 判小盘/大盘相对强弱：divergence_60>0 = 大盘强（前50>等权），<0 = 小盘强
         small_strong = (dv is not None and dv < -0.02)
         big_strong = (dv is not None and dv > 0.02)

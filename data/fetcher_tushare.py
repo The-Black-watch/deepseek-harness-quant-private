@@ -39,7 +39,16 @@ def _pro():
     if _PRO is None:
         import tushare as ts
         cfg = _load_cfg()
-        p = ts.pro_api(cfg["tushare_token"])
+        token = (cfg.get("tushare_token") or "").strip()
+        # ★2026-12-13 优雅降级：token 未配置（占位符/空）→ 明确报错，不构造无效 Pro 对象。
+        #   让调用方（daily_pipeline 等）能区分「配置缺失」与「网络/接口错误」，正确走 baostock 兜底，
+        #   而不是静默把 <your-config> 当 token 打进 ts.pro_api 后靠重试耗尽才发现失败。
+        if not token or token == "<your-config>" or token.startswith("<"):
+            raise RuntimeError(
+                "Tushare token 未配置（config/params.yaml 的 tushare_token 为占位符）——"
+                "财报/北向/龙虎榜/资金流等 tushare 专属数据不可用，请填入真实 token；"
+                "日线行情走 baostock 不受影响")
+        p = ts.pro_api(token)
         p._DataApi__http_url = cfg.get("tushare_api_url", "https://api.tushare.pro")
         try:
             p._DataApi__timeout = 10

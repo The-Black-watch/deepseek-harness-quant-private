@@ -1095,6 +1095,7 @@ class Handler(BaseHTTPRequestHandler):
                 _rg0 = OUTPUT / "dynamic_regime.json"
                 _regime_pos0 = None
                 _regime_level0 = ""
+                _regime_read_failed = False   # ★2026-12-13 fail-closed：regime 文件存在但读取失败→拒买，防风控静默失效
                 if _rg0.exists():
                     try:
                         _rgd0 = json.loads(_rg0.read_text(encoding="utf-8"))
@@ -1102,8 +1103,15 @@ class Handler(BaseHTTPRequestHandler):
                             _rlast0 = sorted(_rgd0.keys())[-1]
                             _regime_pos0 = (_rgd0[_rlast0] or {}).get("pos")
                             _regime_level0 = (_rgd0[_rlast0] or {}).get("level") or ""
-                    except Exception:
-                        pass
+                        else:
+                            _regime_read_failed = True
+                    except Exception as _rge:
+                        _regime_read_failed = True
+                        try:
+                            import sys as _sys0
+                            _sys0.stderr.write(f"[L0门控告警] dynamic_regime.json 读取失败: {str(_rge)[:100]}\n")
+                        except Exception:
+                            pass
                 # ★复检修复（2026-12-13）L0 拦截升级（告警→拦截）：
                 #   ① env_level=「不适合买入」→ 所有类型买入硬拒绝（原只拦 revalue/tech_sentiment）
                 if rec.get("action") == "buy" and _tm_level == "不适合买入":
@@ -1113,6 +1121,14 @@ class Handler(BaseHTTPRequestHandler):
                                   f"禁止新增任何买入——告警已升级为硬约束（复检报告 P0）。"
                                   f"环境恢复「谨慎买入」及以上后自动放行"),
                         "gate": {"env_level": _tm_level, "score": _tm_score, "blocked_all": True}}, 403)
+                #   ①b0 ★2026-12-13 fail-closed：regime 文件存在但读取失败/空档 → 拒买。
+                #   宁可错过，不可在「市场状态未知」时放行买入（读取失败静默跳过拦截 = 风控失效）。
+                if rec.get("action") == "buy" and _regime_read_failed:
+                    return self._send_json({
+                        "ok": False,
+                        "error": ("L0 门控拦截：市场状态 dynamic_regime.json 读取失败/为空——"
+                                  "无法确认 regime.pos，fail-closed 拒绝买入。请检查 output/dynamic_regime.json 完整性"),
+                        "gate": {"regime_read_failed": True, "blocked_all": True}}, 403)
                 #   ①b ★P0-1（2026-12-13）：市场状态 exit（regime.pos≤0，现金 100%）与「不适合买入」同权硬拒绝
                 if (rec.get("action") == "buy" and _regime_pos0 is not None
                         and float(_regime_pos0) <= 0):

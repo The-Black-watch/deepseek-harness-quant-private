@@ -109,6 +109,15 @@ def health_check():
         log(f"  ⚠️ 发现 {bs} 行 baostock 格式残留（需清理）")
     if dup > 0:
         log(f"  ⚠️ 发现 {dup} 行重复（需清理）")
+    # ★2026-12-13 数据新鲜度硬门槛：latest 距今超过 4 个自然日 → 告警（12-11 缺数多日无人察觉的根因）。
+    #   正常周末最多落后 2~3 天；>4 天大概率缺了至少一个交易日（节假日会误报，但只告警不拦截，由人工确认）。
+    try:
+        from datetime import date as _date
+        _lag = (_date.today() - _date.fromisoformat(str(latest))).days
+        if _lag > 4:
+            log(f"  ⚠️ 数据滞后 {_lag} 天（最新 {latest}）——疑似缺数，请检查数据管道/调度（data/scheduler_daemon.py）")
+    except Exception:
+        pass
     return dup == 0 and bs == 0
 
 

@@ -29,6 +29,14 @@ if ! ss -tln | grep -q ':8787 '; then
   echo "[start] nginx 8787"
 fi
 
+# 5) Linux 自动调度器（替代 Windows 计划任务：交易日 17:30 后自动触发每日数据管道）
+if ! pgrep -f "scheduler_daemon.py --daemon" >/dev/null 2>&1; then
+  cd $APP && nohup python3 data/scheduler_daemon.py --daemon > $ROOT/scheduler.log 2>&1 &
+  echo "[start] scheduler_daemon"
+else
+  echo "[skip] scheduler_daemon 已在运行"
+fi
+
 sleep 2
 echo "---- 端口状态 ----"
 ss -tln | grep -E ':8787|:8788|:3080|:8790' || echo "(部分端口未就绪)"
