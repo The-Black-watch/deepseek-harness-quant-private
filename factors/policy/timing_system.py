@@ -259,12 +259,13 @@ def sentiment_score() -> dict:
                 temp = _f(d.get("temp"))
                 zone = str(d.get("zone", ""))
                 if temp is not None:
-                    # ★修复（2026-12-13 二轮评审）：温度计 zone 词表与择时映射键错位
+                    # ★修复（2026-12-13 二轮评审 + 远端方法论审查合流）：温度计 zone 词表与择时映射键错位
                     # 温度计实际输出：极寒（恐慌买入区）/偏冷（布局区）/中性/偏热/过热（警惕）
                     # 旧键 "恐慌底部" 在"极寒（恐慌买入区）"中不命中，又因 zone 含"恐慌"跳过线性兜底
                     #   → 最恐慌（最该买入）的一档情绪分被错误锁死为 50。
                     # 修复：键改为"恐慌/极寒"（子串可命中"极寒（恐慌买入区）"），分值 85 与全系统
                     #   "恐慌买入区"统一（breadth 恐慌区=85、涨停情绪活跃封顶 85）。
+                    # 注：远端曾补"恐慌底部/冰点/亢奋"死键——温度计 zone 词表已核实仅上述 5 词，故不采用。
                     zm = {"恐慌": 85, "极寒": 85, "偏冷": 70, "中性": 50, "偏热": 30, "过热": 15}
                     sc = None
                     for k, v in zm.items():
@@ -276,6 +277,8 @@ def sentiment_score() -> dict:
                         sc = round(max(15, min(95, 100 - temp * 0.8)), 1)
                     # ★#351 精简 note + ★修复 short 嵌套括号残留（按 score 分档，与 breadth 一致）
                     note = f"市场温度 {temp:.0f}/100（{zone}）"
+                    # ★#351 精简 note + ★修复 short 嵌套括号残留：按 score 分档输出干净档位词
+                    # （与择时档位词一致，彻底消除 zone 字符串替换的嵌套括号脆弱性）
                     _short = "恐慌" if sc >= 80 else ("偏冷" if sc >= 60 else ("中性" if sc >= 40 else ("偏热" if sc >= 30 else "过热")))
                     return {"score": sc, "note": note, "short": _short}
                 break
