@@ -948,6 +948,12 @@ def live_alerts() -> dict:
     return _out
 
 
+# ★2026-12-13 漏斗「源头数据」bars.db 行数缓存：COUNT 全表扫 1569 万行耗时 ~1.15s，
+#   是 funnel 响应慢（1.2s）并被 API 状态页偶发标「timed out」的主因。行数只在
+#   每日数据更新后变化，缓存 10 分钟即可，命中后 funnel 降到 ~0.05s。
+_bars_rows_cache = {"ts": 0.0, "val": None}
+
+
 def live_funnel() -> dict:
     """★2026-08-11 百轮#42：决策漏斗——机会池 → Pitch 候选 → 已审批（"为什么只推这几个"）
     ★百轮#71 升级：加淘汰原因统计（分数未达门槛 vs 达标但名额/子分类受限）+ Pitch 类型分布"""
@@ -1008,13 +1014,20 @@ def live_funnel() -> dict:
             pass
     pitch_total = pitch_n + tech_n
     # ★2026-08-15 全流程漏斗扩展（说明页动态决策流）：源头 → 硬过滤 → 机会池 → Pitch → 待审批 → 持仓 → 远期池
-    #   1) 源头：bars.db 全市场行数（qfq）
+    #   1) 源头：bars.db 全市场行数（qfq）——缓存 10 分钟，避免每次全表扫 1569 万行
     bars_rows = None
     try:
         import sqlite3 as _sq
-        _c = ro_connect("data/cache/bars.db", timeout=3)
-        bars_rows = _c.execute("SELECT COUNT(*) FROM daily_bar WHERE adjust='qfq' AND code != 'SH.000300'").fetchone()[0]
-        _c.close()
+        import time as _bt
+        global _bars_rows_cache
+        _now = _bt.time()
+        if _bars_rows_cache.get("val") is not None and (_now - _bars_rows_cache.get("ts", 0)) < 600:
+            bars_rows = _bars_rows_cache["val"]
+        else:
+            _c = ro_connect("data/cache/bars.db", timeout=3)
+            bars_rows = _c.execute("SELECT COUNT(*) FROM daily_bar WHERE adjust='qfq' AND code != 'SH.000300'").fetchone()[0]
+            _c.close()
+            _bars_rows_cache = {"ts": _now, "val": bars_rows}
     except Exception:
         pass
     #   2) 硬过滤通过（daily_signal n_passed）
@@ -1067,7 +1080,10 @@ def live_funnel() -> dict:
         import glob as _gf
         _mf = sorted(_gf.glob(str(BASE / "logs" / "factor_manifest*.json")), key=_os.path.getmtime)
         if not _mf:
-            _mf = sorted(_gf.glob(r"data/factorpool/output\factor_manifest_*.json"),
+            # ★2026-12-13 修复：原用 Windows 反斜杠 r"...\factor_manifest_*.json"，
+            #   在 Linux 上 glob 匹配为空（实测 []），导致「因子库」环节 n 恒为 null。
+            #   改正斜杠 + BASE 拼接，两种落盘位置都覆盖。
+            _mf = sorted(_gf.glob(str(BASE / "data" / "factorpool" / "output" / "factor_manifest_*.json")),
                          key=_os.path.getmtime)
         if _mf:
             _md = json.load(open(_mf[-1], encoding="utf-8"))
