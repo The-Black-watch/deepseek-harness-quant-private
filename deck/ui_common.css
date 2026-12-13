@@ -68,7 +68,7 @@
    用法：counterRoll(el, val, {decimals, suffix}) 见 timing_dash.html */
 @keyframes anim-counter-roll {
   from { transform: translateY(0); }
-  to   { transform: translateY(calc(var(--counter-target, -9) * -1em)); }
+  to   { transform: translateY(calc(var(--counter-target, -9) * 1em)); }
 }
 .anim-counter-container{display:inline-flex;overflow:hidden;height:1em;line-height:1;
   font-variant-numeric:tabular-nums}

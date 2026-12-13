@@ -125,7 +125,7 @@ table.z td.num.up{color:var(--pos)} table.z td.num.down{color:var(--neg)}
 /* 1) 数字滚动（counter-roll：0-9 垂直滚动至目标值）——KPI 数值 */
 @keyframes counter-roll {
   from { transform: translateY(0); }
-  to   { transform: translateY(calc(var(--counter-target, -9) * -1em)); }
+  to   { transform: translateY(calc(var(--counter-target, -9) * 1em)); }
 }
 .counter-roll-container{display:inline-flex;overflow:hidden;height:1em;line-height:1;
   font-variant-numeric:tabular-nums}
