@@ -98,12 +98,20 @@ def build(min_samples=3, lookback_days=400):
             facs = o.get("factors") or {}
             if not isinstance(facs, dict) or not facs:
                 continue
-            for fname in facs.keys():
-                samples.append({
-                    "factor": str(fname), "code": str(o.get("code") or ""),
-                    "entry_date": date, "otype": o.get("otype") or "",
-                    "score": o.get("score"), "n_types_hit": o.get("n_types_hit"),
-                })
+            # ★2026-12-14 归因区分度修复：一个 opportunity 的多个因子是「多因子共识」（同一批股票同时命中），
+            #   若为每个因子各建一条样本，共识因子组的 t1/t5 会完全相同（同批股票复制）→ 归因失去区分度。
+            #   改为「主因子归因」：只归因到 |value| 最大的主因子，其余视为共线不重复计数。
+            def _absf(v):
+                try:
+                    return abs(float(v))
+                except (TypeError, ValueError):
+                    return 0.0
+            primary = max(facs, key=lambda k: _absf(facs[k]))
+            samples.append({
+                "factor": str(primary), "code": str(o.get("code") or ""),
+                "entry_date": date, "otype": o.get("otype") or "",
+                "score": o.get("score"), "n_types_hit": o.get("n_types_hit"),
+            })
     if not samples:
         raise SystemExit("机会池里没有 factors 归因（scan 未输出因子值）")
     codes = sorted({s["code"] for s in samples})

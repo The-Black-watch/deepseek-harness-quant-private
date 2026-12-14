@@ -80,7 +80,15 @@ def build():
 
     pool = pt.load_latest()
     entries = pool.get("entries", [])
-    print(f"远期池: {len(entries)} 条")
+    # ★2026-12-14 去重：远期池同 code 同日可能重复记录 → 归因建行 PRIMARY KEY(factor,code,entry_date) 冲突。
+    #   按 (code, entry_date) 保留最后一条（同日重复才去重，不同日期保留，避免误删历史归因样本）。
+    _seen = {}
+    for _e in entries:
+        _k = (_e.get("code"), _e.get("entry_date"))
+        if _k[0]:
+            _seen[_k] = _e
+    entries = list(_seen.values())
+    print(f"远期池: {len(entries)} 条（按 code+entry_date 去重）")
 
     pitch_map = load_pitch_factors_map()
     dec_map = load_decisions_factors()
@@ -123,13 +131,31 @@ def build():
         mkt1 = (fwd.get("t1") or {}).get("mkt_ret")
         excess = (t1 - mkt1) if (t1 is not None and mkt1 is not None) else None
         src = e.get("pool_type") or "legacy"
+        # ★2026-12-14 归因区分度修复：一个 pitch 的多个因子是「多因子共识」（同一批股票同时命中），
+        #   若把同一批股票 t1/t5 复制给每个因子，共识因子组的归因业绩会完全相同（t1_avg/n_pitch 同值）
+        #   → 无法判断哪个因子在贡献。改为「主因子归因」：业绩只归到 |value| 最大的主因子，
+        #   其余记为共线因子（factor_pitch 仍建行保留"参与过"记录，但业绩置空、不参与聚合）。
+        def _absf(v):
+            try:
+                return abs(float(v))
+            except (TypeError, ValueError):
+                return 0.0
+        primary = max(factors, key=lambda k: _absf(factors[k])) if factors else None
         for fname, fval in factors.items():
+            is_primary = (fname == primary)
             con.execute("""INSERT INTO factor_pitch VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                         (fname, code, e.get("entry_date", ""), otype, src,
                          fam, (pm or {}).get("score") or e.get("score"), sp.get("stop_loss_pct"),
-                         t1, t5, t20, t60, 1 if t5 is not None else 0,
-                         mkt1, excess, src))
-            per_factor[fname].append({"t1": t1, "t5": t5, "excess": excess})
+                         t1 if is_primary else None,
+                         t5 if is_primary else None,
+                         t20 if is_primary else None,
+                         t60 if is_primary else None,
+                         1 if (is_primary and t5 is not None) else 0,
+                         mkt1 if is_primary else None,
+                         excess if is_primary else None,
+                         "primary" if is_primary else "colinear"))
+            if is_primary:
+                per_factor[fname].append({"t1": t1, "t5": t5, "excess": excess})
             n_row += 1
 
     # 因子聚合

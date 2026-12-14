@@ -892,6 +892,9 @@ _STYLE_W_CACHE = {"ts": 0.0, "weights": {}}
 def _style_weights() -> dict:
     """读因子池 factor_style_rotation（output/ui_data 最新）→ {factor: weight}
     当前风格 boost 因子 → boost_x(1.2)，trim 因子 → trim_x(0.8)，其余 → 默认 1.0。
+    ★2026-12-14 P0-3 净化对账硬约束：优先消费 build 端的 clean_weights（已剔除 C 类/幽灵 boost、
+      A 类 trim）；旧版数据无 clean_weights 时回退 weights，但仍按净化标签剔除「反向/弱/失效」的 boost
+      ——保证「净化层判定为噪声的因子不得被风格轮动加权」这条治理约束在消费端兜底成立。
     异常/无文件 → {}（风格轮动是增强，不阻断主流程）。"""
     global _STYLE_W_CACHE
     now = time.time()
@@ -905,18 +908,64 @@ def _style_weights() -> dict:
             return _STYLE_W_CACHE["weights"]
         d = json.load(open(files[-1], encoding="utf-8"))
         cur = d.get("current_style") or ""
+        clean = (d.get("clean_weights") or {}).get(cur)
         w = (d.get("weights") or {}).get(cur) or {}
         out = {}
-        for f in (w.get("boost") or []):
-            out[f] = float(w.get("boost_x", 1.2))
-        for f in (w.get("trim") or []):
-            out[f] = float(w.get("trim_x", 0.8))
+        if clean is not None:
+            for f in (clean.get("boost") or []):
+                out[f] = float(clean.get("boost_x", 1.2))
+            for f in (clean.get("trim") or []):
+                out[f] = float(clean.get("trim_x", 0.8))
+        else:
+            # 旧版数据：无 clean_weights → 用 weights，但对反向/弱/失效因子兜底剔除（治理硬约束）
+            blocked = _load_blocked_style_factors()
+            for f in (w.get("boost") or []):
+                if f in blocked:
+                    continue
+                out[f] = float(w.get("boost_x", 1.2))
+            for f in (w.get("trim") or []):
+                if f in blocked:
+                    continue
+                out[f] = float(w.get("trim_x", 0.8))
         _STYLE_W_CACHE["weights"] = out
         _STYLE_W_CACHE["ts"] = now
-        print(f"  [风格轮动] {cur}期 boost {len(w.get('boost') or [])} / trim {len(w.get('trim') or [])} 因子族加权")
+        print(f"  [风格轮动] {cur}期 boost {len(w.get('boost') or [])} / trim {len(w.get('trim') or [])} 因子族加权（净化对账后生效 {len(out)} 项）")
     except Exception as e:
         print(f"  [风格轮动] 读取失败（跳过）: {str(e)[:60]}")
     return _STYLE_W_CACHE["weights"]
+
+
+def _load_blocked_style_factors() -> set:
+    """P0-3 消费端兜底：净化标签为 反向/弱/失效 的池因子对应的风格因子，不得参与风格加权。
+    风格因子→池因子映射与 build_factor_ui_data.STYLE_TO_POOL 保持一致（单一事实源在 build 端，
+    此处仅兜底旧版数据）。"""
+    try:
+        import csv as _csv
+        from pathlib import Path as _P
+        _style_map = {"lowvol_60": "lowvol", "downside_vol_60": "downside_vol",
+                      "vol_std_20": "std20", "amihud_20": "amihud",
+                      "vol_ratio_20": "vol_ratio", "mom_60": "mom60", "mom_120": "mom120",
+                      "skew_20": "skew20", "turn_mid_prox": "turn_mid_prox",
+                      "reversal_5": "reversal5", "max_ret_20": "max_ret20",
+                      "turn_std_20": "turn_std20"}
+        hd = sorted((EXT_POOL_DIR / "health").glob("health_*.csv"),
+                    key=lambda p: (sum(1 for _ in p.open(encoding="utf-8", errors="replace")), p.stat().st_mtime))
+        if not hd:
+            return set()
+        blocked = set()
+        for r in _csv.DictReader(hd[-1].read_text(encoding="utf-8").splitlines()):
+            s = r.get("status") or ""
+            try:
+                ic = float(r.get("icir120"))
+            except (TypeError, ValueError):
+                continue
+            if "失效" in s or "数据不足" in s or "反向" in s or abs(ic) < 0.2:
+                for sf, pf in _style_map.items():
+                    if pf == r.get("factor"):
+                        blocked.add(sf)
+        return blocked
+    except Exception:
+        return set()
 
 
 # ==================== 分域权重（2026-08-12 百轮#81，回测师探索报告） ====================

@@ -3195,6 +3195,16 @@ def live_timing_dash() -> dict:
                 out["score_series"] = _thd.get("score_series", [])
                 out["score_days"] = _thd.get("days", [])
                 out["level_series"] = _thd.get("level_series", [])
+                # ★2026-12-14 择时收敛单一事实源：归档序列最后一天若落后于最新 timing.date，
+                #   追加最新 score/level，消除「总分 56 vs 走势 53.1」双值并存（复检 P0 遗留）
+                _tm_cur = out.get("timing") or {}
+                _td = _tm_cur.get("date")
+                _ts = _tm_cur.get("score")
+                if _td and _ts is not None:
+                    if (not out["score_days"]) or out["score_days"][-1] != _td:
+                        out["score_days"].append(_td)
+                        out["score_series"].append(round(float(_ts), 1))
+                        out["level_series"].append(_tm_cur.get("level", ""))
         except Exception as _deg_e:
             deg_add('择时当日多次评估', _deg_e)
         _td_cache.update({"ts": _now, "data": out, "ver": _ver})

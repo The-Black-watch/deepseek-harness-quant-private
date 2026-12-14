@@ -125,7 +125,7 @@
     box.innerHTML =
       '<span class="tm"> 风格轮动 · <span style="color:' + cc + '">' + R._f(cur) + ' 期</span></span>' +
       '<span class="mini">F3 风格状态机 · 加权 ' + boost + ' · 降权 ' + trim + '</span>' +
-      '<span class="mini" style="opacity:.6">EXT（极强信号因子组合，由因子池按 ICIR 动态选出）命中时 boost ×1.2 / trim ×0.8（与 ICIR120 降权叠加）</span>';
+      '<span class="mini" style="opacity:.6">按「风格暴露度」加权（非按 ICIR 选出）：当前风格 boost ×1.2 / trim ×0.8，与 ICIR120 降权叠加；已过净化对账——C 类噪声/幽灵因子 boost、A 类正向 trim 已剔除</span>';
   }
 
   /* 数据时效提示条 */
@@ -725,27 +725,33 @@
         var reversed = s.indexOf('反向') >= 0 || (ic != null && ic < -0.1);
         var decaying = s.indexOf('衰减') >= 0 || (icChg != null && icChg < -0.1);
         var noisy = s.indexOf('失效') >= 0 || s.indexOf('数据不足') >= 0 || (ic != null && Math.abs(ic) < 0.1);
+        // ★2026-12-14 P0-1：负向强因子（|ICIR|≥0.3 且反向）取负号入池，不再标"需模型识别方向"搁置
+        var strongRev = reversed && (ic != null && Math.abs(ic) >= 0.3);
         var cls, label, clsCls;
-        if (reversed || decaying) { cls = 'B'; label = 'B 反转/漂移（动态符号）'; clsCls = 'tag-usage-frc'; }
+        if (strongRev) { cls = 'B1'; label = 'B1 反转·取负号入池'; clsCls = 'tag-usage-ext'; }
+        else if (reversed || decaying) { cls = 'B2'; label = 'B2 反转/漂移（排雷）'; clsCls = 'tag-usage-frc'; }
         else if (eff && !noisy) { cls = 'A'; label = 'A 稳定正向'; clsCls = 'tag-usage-ext'; }
         else { cls = 'C'; label = 'C 噪声/弱（剔除）'; clsCls = 'tag-usage-def'; }
         var note = s + (ic != null ? ' · ICIR120 ' + ic.toFixed(2) : '') +
           (icChg != null ? ' · 变化 ' + (icChg >= 0 ? '+' : '') + icChg.toFixed(2) : '');
         return '<div class="sq-factor" style="padding:7px 10px;margin-bottom:4px">' +
-          '<span class="tag-st ' + clsCls + '" style="min-width:52px;text-align:center">' + label.split(' ')[0] + '</span>' +
+          '<span class="tag-st ' + clsCls + '" style="min-width:56px;text-align:center">' + label.split(' ')[0] + '</span>' +
           '<b style="font-size:13px">' + R._f(r.factor) + '</b>' +
           '<span class="mini" style="color:#6b7280">' + note + '</span>' +
-          (cls === 'B' ? '<span class="mini" style="color:#b45309">可反向利用（需模型识别方向）</span>' : '') +
+          (cls === 'B1' ? '<span class="mini" style="color:#16a34a">已取负号入池（direction:-1）</span>' : '') +
+          (cls === 'B2' ? '<span class="mini" style="color:#b45309">仅排雷（|ICIR|&lt;0.3）</span>' : '') +
           (cls === 'A' ? '<span class="mini" style="color:#16a34a">可正常入选股</span>' : '') +
           (cls === 'C' ? '<span class="mini" style="color:#6b7280">不进入决策链</span>' : '') + '</div>';
       }).join('');
       var nA = rows ? rows.match(/class="tag-st tag-usage-ext"/g) : [];
-      var nB = rows ? rows.match(/tag-usage-frc"/g) : [];
+      var nB1 = rows ? rows.match(/B1 反转/g) : [];
+      var nB2 = rows ? rows.match(/tag-usage-frc"/g) : [];
       var nC = rows ? rows.match(/tag-usage-def"/g) : [];
-      box.innerHTML = '<div class="v2-card" style="margin-top:0"><h2> 因子净化分类 <span class="tag">L1 净化层 · A 稳定 / B 反转 / C 噪声</span></h2>' +
+      box.innerHTML = '<div class="v2-card" style="margin-top:0"><h2> 因子净化分类 <span class="tag">L1 净化层 · A 稳定 / B1 反转入池 / B2 反转排雷 / C 噪声</span></h2>' +
         '<div class="mini" style="margin-bottom:8px;line-height:1.9">' +
         '<span class="tag-st tag-usage-ext">A 稳定正向 ' + (nA ? nA.length : 0) + '</span> 可正常入选股 · ' +
-        '<span class="tag-st tag-usage-frc">B 反转/漂移 ' + (nB ? nB.length : 0) + '</span> 动态符号（不固定权重）· ' +
+        '<span class="tag-st tag-usage-ext">B1 反转·取负号入池 ' + (nB1 ? nB1.length : 0) + '</span> 强负信号反转用 · ' +
+        '<span class="tag-st tag-usage-frc">B2 反转/漂移 ' + (nB2 ? nB2.length : 0) + '</span> 仅排雷 · ' +
         '<span class="tag-st tag-usage-def">C 噪声/弱 ' + (nC ? nC.length : 0) + '</span> 剔除不出决策链' +
         '</div>' + (rows || '<div class="mini">无数据</div>') + '</div>';
     }).catch(function (e) { box.innerHTML = ' ' + e; });
