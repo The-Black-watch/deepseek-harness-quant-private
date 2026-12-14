@@ -186,6 +186,53 @@ def run() -> Path:
     entries = [e for e in pt.get("entries", []) if e.get("entry_close")]
     from risk.type_stop_rules import type_stop_plan
 
+    # ★P0（2026-12-14 全站走查 #05）：持仓账本收敛单一源 + 去重 + 过滤僵尸持仓。
+    #   1) 真实持仓成本以 portfolio.entry_price 为准（券商真实成本），覆盖入池日 entry_close，
+    #      否则止损引擎用更低成本价 → 止损位下移、止损更晚触发（百傲化学曾差 5.7%）；
+    #   2) 同一 code 多条 entry（被多个池同时选中，如宝地矿业 quality_gap+niu_subject 7 条）
+    #      按 code 去重，monitored 不再虚高（曾 49 条含大量重复）；
+    #   3) 已归档（exit_date 非空 / status!=holding）的持仓不再监控（超声电子已清仓仍在监控）。
+    _pf_pos, _exited = {}, set()
+    try:
+        from strategy.portfolio import _load as _pf_load
+        _pf = _pf_load() or {}
+        for _p in _pf.get("positions", []):
+            _c = _p.get("code")
+            if not _c:
+                continue
+            if _p.get("status") != "holding":
+                _exited.add(_c)
+                continue
+            _pf_pos[_c] = _p
+        # ★历史已归档（exit_date 非空）且当前不再持有的 code 也视为已退出，不再监控。
+        #   仅排除「不在当前持仓」的 code，避免把 history 里有旧退出记录、现在又重新持有的误过滤。
+        _held_codes = set(_pf_pos.keys())
+        for _h in _pf.get("history", []):
+            _c = _h.get("code")
+            if _c and _c not in _held_codes and _h.get("exit_date"):
+                _exited.add(_c)
+    except Exception:
+        pass
+
+    _seen, _dedup = set(), []
+    for e in entries:
+        _c = e.get("code")
+        if not _c or _c in _seen:
+            continue
+        if _c in _exited:
+            continue
+        _seen.add(_c)
+        _p = _pf_pos.get(_c)
+        if _p and _p.get("entry_price"):
+            e["entry_close"] = _p["entry_price"]   # ★成本收敛：portfolio 真实成本
+            e["entry_price"] = _p["entry_price"]
+            e["_cost_src"] = "portfolio.entry_price"
+            if _p.get("entry_date"):
+                e["entry_date"] = _p["entry_date"]
+            e["otype"] = _p.get("otype") or e.get("otype")
+        _dedup.append(e)
+    entries = _dedup
+
     results = []
     for e in entries:
         plan = type_stop_plan(e.get("otype", "value"), e.get("score"))
@@ -198,6 +245,8 @@ def run() -> Path:
         "monitored": len(results),
         "triggered": n_trig,
         "near": n_near,
+        "held_n": len(_pf_pos),   # ★真实持仓数（与 monitored 分开，前者是风控对象上限）
+        "cost_note": "真实持仓成本以 portfolio.entry_price 为准（券商真实成本），已过滤重复条目与已归档持仓",
         "entries": results,
     }
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")

@@ -380,6 +380,37 @@ def _period_backtest(closes, opens, highs, score, topn, rebalance="M"):
     return ret
 
 
+def _backtest_fingerprint(closes) -> dict:
+    """★2026-12-14 全站走查 #03：回测指纹——data_hash/code_version/random_seed。
+    同指纹两次运行必须给出同一结果；结果不同时能定位是「数据变了」还是「代码变了」。
+    （回测无随机，random_seed 恒 0；data_hash 用收盘价矩阵稳定采样 hash，O(1) 快）"""
+    import hashlib
+    import subprocess
+    data_hash = "n/a"
+    try:
+        arr = closes.astype(float).values
+        h = hashlib.md5()
+        h.update(str(arr.shape).encode())
+        h.update(b"|")
+        step = max(1, arr.shape[1] // 20)
+        for i in range(0, arr.shape[1], step):
+            col = arr[:, i]
+            h.update(f"{float(col[0]):.4f},{float(col[-1]):.4f},".encode())
+        h.update(f"sum={float(arr.sum()):.2f}".encode())
+        data_hash = h.hexdigest()[:16]
+    except Exception:
+        pass
+    code_version = "n/a"
+    try:
+        r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(BASE),
+                           capture_output=True, text=True, timeout=5)
+        if r.returncode == 0:
+            code_version = r.stdout.strip()
+    except Exception:
+        pass
+    return {"data_hash": data_hash, "code_version": code_version, "random_seed": 0}
+
+
 def run_backtest(strategy="tech3", topn=5, stocks=300, start="2021-01-01", end="2025-12-31"):
     """运行回测 → {metrics, dates, nav, bench_nav, params, elapsed_s}。
     ★每次运行自动存档：历史 JSON（时间戳）+ 当前最新（latest_{key}，同参数覆盖）。
@@ -456,7 +487,7 @@ def run_backtest(strategy="tech3", topn=5, stocks=300, start="2021-01-01", end="
     else:
         verdict = "观察"
     pfull = {"name": title, "strategy": strategy, "topn": topn, "stocks": n_stocks,
-             "start": start, "end": end}
+             "start": start, "end": end, **_backtest_fingerprint(closes)}
     slug = f"{strategy}_t{topn}_s{n_stocks}"
     archive(ret, params=pfull, benchmark=bench, name=slug, category=category,
             factors=meta.get("factors", []), verdict=verdict, save_html=False)   # 历史（JSON，轻量）

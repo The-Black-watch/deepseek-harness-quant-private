@@ -165,6 +165,55 @@ def _pitch_candidates(long_pool=None, tech_pool=None, decisions=None):
     return out
 
 
+def _sell_breached(c) -> bool:
+    """★P0（2026-12-14 全站走查 #05/#07）：买入条件 ≠ 卖出条件互斥校验。
+    个股若已满足其类型的任一卖出条件（如质量折价「质量破位 ROE<10%」），
+    不得进入买入清单——否则"买入即触发卖出"（宝地矿业 ROE 5% 却给 95 分）。
+    命中时在候选上写 sell_breached 供前端标红。返回 True = 排除。"""
+    if (c.get("otype") or "") != "quality_gap":
+        return False
+    code = c.get("code", "")
+    if not code:
+        return False
+    try:
+        import sqlite3 as _sq
+        _con = _sq.connect(f"file:{BASE}/data/cache/finance_ts.db?mode=ro&immutable=1",
+                           uri=True, timeout=3)
+        _r = _con.execute(
+            "SELECT n_income, total_hldr_eqy_exc_min_int FROM financials_ts "
+            "WHERE code=? AND ann_date IS NOT NULL AND ann_date != '' "
+            "ORDER BY ann_date DESC LIMIT 1", (code,)).fetchone()
+        _con.close()
+        if _r and _r[0] is not None and _r[1] and float(_r[1]) > 0:
+            _roe = float(_r[0]) / float(_r[1])
+            if _roe < 0.10:
+                c["sell_breached"] = {
+                    "rule": "质量破位（ROE<10%）", "roe": round(_roe, 4),
+                    "detail": f"ROE {_roe:.1%} < 10%，买入即触发卖出条件（质量折价卖出规则）",
+                }
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def _regime_avoided(c, fit_map) -> bool:
+    """★P1（2026-12-14 全站走查 #02/#04）：regime_fit 与实际推荐对齐。
+    适配表标「- / --」的类型（防守环境 revalue/tech_sentiment 回避）不得进入买入清单，
+    否则适配表说回避、买入清单照推，两套并存。命中时写 regime_avoid 供前端标红。"""
+    otype = c.get("otype") or ""
+    if not otype or not isinstance(fit_map, dict):
+        return False
+    fit = fit_map.get(otype)
+    if fit in ("-", "--"):
+        c["regime_avoid"] = {
+            "otype": otype, "fit": fit,
+            "detail": f"regime_fit 将 {otype} 标为「{fit}」回避，已从买入清单剔除",
+        }
+        return True
+    return False
+
+
 def _regime_cash(regime_doc, timing):
     """现金比例：月度档位 pos → 现金 1-pos；缺失时按择时分数映射（保守）"""
     pos = None
@@ -213,6 +262,12 @@ def generate(dry_run=False):
     cands = _pitch_candidates(long_pool, tech_pool, decisions)
     # 已被 drop / undo 的代码不进决策池（与审批同源）
     active = [c for c in cands if c.get("state") not in ("drop", "undo")]
+    # ★P0（2026-12-14 全站走查）：买入条件≠卖出条件互斥——已满足卖出条件的标的不进买入清单
+    active = [c for c in active if not _sell_breached(c)]
+    # ★P1（2026-12-14 全站走查）：regime_fit 与实际推荐对齐——适配表标 -/-- 的类型不进买入清单
+    _fit_map = ((timing or {}).get("regime_fit") or {}).get("map") or {}
+    if _fit_map:
+        active = [c for c in active if not _regime_avoided(c, _fit_map)]
 
     cash, cash_note = _regime_cash(regime, timing)
     score = timing.get("score")
@@ -243,12 +298,24 @@ def generate(dry_run=False):
     if n_passed is None:
         n_passed = len(pool.get("opportunities") or [])
 
+    # ★P0（2026-12-14 全站走查 #02）：gate 是闸门不是告警——gate 关闭时必须阻断下游，
+    #   不能一边「暂停新开仓」一边给出买入计划（此前 hold_plan 无条件用 active 全量生成）。
+    #   同时按用户纪律「持股 ≤5」截断（契约 MAX_POSITIONS），gate 关闭时买入清单为空。
+    try:
+        from strategy.portfolio import MAX_POSITIONS as _MAX_POS
+    except Exception:
+        _MAX_POS = 5
+    _active_plan = active[:_MAX_POS] if gate_ok else []
+
     hold_plan = [{
         "code": c["code"], "name": c["name"], "otype": c["otype"],
         "otype_name": c["otype_name"], "score": c["score"], "track": c["track"],
         "risk_level": c.get("risk_level"),
         "note": f"{c['track']}·{c.get('otype_name') or c.get('otype') or '候选'}",
-    } for c in active]
+    } for c in _active_plan]
+
+    _vt = sum(1 for c in _active_plan if c["track"] == "价值")
+    _tc = sum(1 for c in _active_plan if c["track"] == "科技")
 
     payload = {
         "ok": True,
@@ -264,17 +331,18 @@ def generate(dry_run=False):
         "regime_cash_note": cash_note,
         # ---- 决策池（与 Web L2 决策卡片同源）----
         "n_passed": n_passed,
-        "n_signals": len(active),
-        "codes": [c["code"] for c in active],
+        "n_signals": len(_active_plan),
+        "n_candidates": len(active),   # ★候选全量（仅供溯源），不用于下单
+        "max_positions": _MAX_POS,
+        "hold_blocked": not gate_ok,   # ★gate 关闭时买入计划已阻断
+        "codes": [c["code"] for c in _active_plan],
         "hold_plan": hold_plan,
         "candidates": cands,
-        "by_track": {
-            "价值": sum(1 for c in active if c["track"] == "价值"),
-            "科技": sum(1 for c in active if c["track"] == "科技"),
-        },
-        "advice": (f"{gate_reason}；现金 {cash:.0%}；候选 {len(active)} 只"
-                   f"（价值 {sum(1 for c in active if c['track'] == '价值')} / "
-                   f"科技 {sum(1 for c in active if c['track'] == '科技')}）"),
+        "by_track": {"价值": _vt, "科技": _tc},
+        "advice": ((f"{gate_reason}；现金 {cash:.0%}；已暂停，买入清单为空（gate 关闭）")
+                   if not gate_ok else
+                   (f"{gate_reason}；现金 {cash:.0%}；候选 {len(active)} 只，按持股上限 ≤{_MAX_POS} 取前 "
+                    f"{len(_active_plan)} 只（价值 {_vt} / 科技 {_tc}）")),
         # ---- 溯源（同源对拍用）----
         "sources": {
             "pitch_v2": f_pitch.name if f_pitch else None,
@@ -290,9 +358,9 @@ def generate(dry_run=False):
     print(f"=== 每日信号 {date} ===")
     print(f"  闸门: {'放行' if gate_ok else '暂停'} · {gate_reason}")
     print(f"  现金比例: {cash:.0%}（{cash_note}）")
-    print(f"  硬过滤通过 {n_passed} 只 → 决策池 {len(active)} 只"
+    print(f"  硬过滤通过 {n_passed} 只 → 候选 {len(active)} 只 → 买入清单 {len(_active_plan)} 只"
           f"（价值 {payload['by_track']['价值']} / 科技 {payload['by_track']['科技']}）")
-    for c in active[:10]:
+    for c in _active_plan[:10]:
         print(f"    {c['code']} {c['name']:8s} [{c['track']}·{c.get('otype_name') or ''}] score={c.get('score')}")
     if not f_pitch and not f_tech:
         print("  ⚠ 无 pitch/tech 候选文件——先跑 scan.py --pitch 与 pitch_v2")

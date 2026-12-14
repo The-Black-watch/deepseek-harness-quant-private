@@ -323,8 +323,14 @@
             '<td style="color:var(--green)">' + pvPct(v.max_dd) + '</td></tr>';
         }).join('') + '</table>';
     }
+    // ★2026-12-14 全站走查 #04：预估胜率 48.8% 三只同值（族级常数）与个股回测 67/65/54 差 40pp，
+    //   不能区分个股也不能对齐回测。改为：有个股 1y 回测胜率时显示个股值；否则标注「同类历史胜率·族级」，
+    //   不再冒充个股预估。
+    var _indWin = (h['1y'] && h['1y'].n) ? h['1y'].winrate : null;
     var meta = [
-      o.winrate_est != null ? '<span>预估胜率 <b>' + pvPct(o.winrate_est, 1) + '</b></span>' : '',
+      _indWin != null
+        ? '<span>个股回测胜率(1y) <b>' + pvPct(_indWin, 1) + '</b> <span style="opacity:.6">n=' + h['1y'].n + '</span></span>'
+        : (o.winrate_est != null ? '<span>同类历史胜率 <b>' + pvPct(o.winrate_est, 1) + '</b> <span style="opacity:.6">族级</span></span>' : ''),
       o.upside_est != null ? '<span>上行空间 <b>' + o.upside_est + '%</b></span>' : ''
     ].join('');
     // ★#327 分 Regime 牛/基/熊情景赔率（按买入时点市场状态分档，1y 口径样本最多）
@@ -596,23 +602,37 @@
       var p = d.pitch || [];
       // ★2026-08-14 数据日对照：卡片 pitch_date 与最新完整交易日对比 → "最新/滞后"徽章
       var latest = '';
+      var ds = null;
       LW.api.get('/api/live/portal_dash').then(function (dd) {
         latest = dd.data_date || '';
-      }).catch(function () {}).then(function () {
-        renderPitchLong(box, d, p, latest);
+      }).catch(function () {});
+      // ★2026-12-14 全站走查 #02：明日买入清单以 daily_signal 为准（gate 已阻断），
+      //   gate 关闭时必须显示「已暂停」而非 pitch_v2 原始 30 只
+      LW.api.get('/api/signal').then(function (x) { ds = x; }).catch(function () {}).then(function () {
+        renderPitchLong(box, d, p, latest, ds);
       });
     }).catch(function (e) { box.innerHTML = ' ' + e; });
   }
-  function renderPitchLong(box, d, p, latest) {
+  function renderPitchLong(box, d, p, latest, ds) {
       var cards = p.map(function (o) { return pitchCard(o, latest); }).join('');
       // ★#348 类型分布动态（不写死"价值/重估/质量"——otype 中文名走 enums）
       var tc = {};
       p.forEach(function (x) { var ot = x.otype_name || x.otype; if (ot) tc[ot] = (tc[ot] || 0) + 1; });
       var typeTxt = Object.keys(tc).sort(function (a, b) { return tc[b] - tc[a]; }).slice(0, 3).map(function (ot) { return R.otypeCN(ot); }).join(' / ');
-      // ★2026-08-14 明日开盘买入清单（低频 T+1：收盘出 pitch → 次日开盘执行）
-      var buyList = p.slice(0, 30).map(function (o) { return '<span style="display:inline-block;background:rgba(94,106,210,.14);border:1px solid rgba(94,106,210,.25);border-radius:6px;padding:1px 7px;margin:2px;font-size:11px;color:#5e6ad2">' + R._f(o.code) + ' ' + R._f(o.name || '').slice(0, 4) + '</span>'; }).join('');
+      // ★2026-12-14 全站走查 #02：买入清单接 gate——gate 关闭显示「已暂停」，否则用 daily_signal.hold_plan
+      var gate = ds && ds.gate;
+      var holdPlan = (ds && ds.hold_plan) || [];
+      var buyList;
+      if (gate && gate.ok === false) {
+        buyList = '<div class="mini" style="color:#b45309;font-weight:600">⏸ 已暂停：' +
+          R._f(gate.reason || 'gate 关闭') + '（无买入清单）</div>';
+      } else if (holdPlan.length) {
+        buyList = holdPlan.slice(0, 30).map(function (o) { return '<span style="display:inline-block;background:rgba(94,106,210,.14);border:1px solid rgba(94,106,210,.25);border-radius:6px;padding:1px 7px;margin:2px;font-size:11px;color:#5e6ad2">' + R._f(o.code) + ' ' + R._f(o.name || '').slice(0, 4) + '</span>'; }).join('');
+      } else {
+        buyList = '<div class="mini">暂无</div>';
+      }
       box.innerHTML = '<div class="v2-card" style="margin-top:0"><h2> Pitch 长线 <span class="tag">' + p.length + ' 只' + (typeTxt ? ' · ' + typeTxt : '') + (d.date ? ' · 数据日 ' + d.date : '') + ' · 带止损/胜率/回测证据</span></h2>' +
-        '<div class="mini" style="margin-bottom:6px;color:#5e6ad2"><b>⏰ 明日开盘买入清单（T+1）</b></div>' + (buyList || '<div class="mini">暂无</div>') +
+        '<div class="mini" style="margin-bottom:6px;color:#5e6ad2"><b>⏰ 明日开盘买入清单（T+1）</b></div>' + buyList +
         '<div class="pv-grid" style="margin-top:8px">' + (cards || '<div class="mini">暂无</div>') + '</div></div>';
   }
 

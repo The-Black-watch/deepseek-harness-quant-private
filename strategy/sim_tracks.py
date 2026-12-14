@@ -294,6 +294,11 @@ def run(start: str = "2020-01") -> dict:
         except Exception:
             portfolio_positions = []
 
+    _dc = _delist_coverage()
+    _delist_caveat = ("退市股覆盖 {cov:.1f}%（2019 后终止上市 {n} 只，与 A3 审计同口径）".format(
+        cov=_dc["cov"], n=_dc.get("n_recent", 0))
+        if _dc.get("ok") else f"退市股覆盖未审计（{_dc.get('note', '')}）")
+
     out = {
         "date": datetime.now().strftime("%Y-%m-%d"),
         # ★P2-3（2026-12-13）：基准对照（沪深300 同期）——区分 alpha vs beta
@@ -315,7 +320,8 @@ def run(start: str = "2020-01") -> dict:
                 "优选轨未计交易成本/冲击成本（月换仓≈1/3 持仓），结果偏乐观",
                 "简化评分使 revalue（业绩爆发）类霸榜 → 优选轨≈业绩动量组合",
                 "2020-2023 结构性行情下业绩爆发股动量延续性强，历史收益不代表未来",
-                "退市股覆盖 100%（243 只退市股已补，A3 审计 PASS；吸收合并/换股退市股如小天鹅A 收益非归零）",
+                # ★2026-12-14 全站走查 #06：退市覆盖动态计算（与 A3 审计同口径），不再硬编码
+                _delist_caveat,
                 "单只月收益 |r|≥2 已剔除（脏数据防御）",
                 # ★2026-12-13 评审 P2：基准已接入（见顶层 benchmark）；参数敏感性仍未做矩阵
                 "无参数敏感性：仅一组参数（TOP_N/HOLD_MONTHS），未做参数矩阵，存在过拟合风险",
@@ -338,6 +344,34 @@ def run(start: str = "2020-01") -> dict:
     _p = BASE / "logs" / f"sim_tracks_{_ts}.json"
     _p.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
+
+
+def _delist_coverage() -> dict:
+    """★2026-12-14 全站走查 #06：退市股覆盖动态计算（与 risk/data_audit.py A3 同口径），
+    供 caveats 引用，消除「audit 100% vs caveats 93.2%」硬编码矛盾。"""
+    try:
+        import csv as _csv
+        _p = BASE / "data" / "cache" / "delisted_list.csv"
+        if not _p.exists():
+            return {"ok": False, "note": "退市清单缺失"}
+        recent = set()
+        with open(_p, encoding="utf-8-sig") as f:
+            for row in _csv.DictReader(f):
+                end = (row.get("终止上市日期") or "").strip()
+                if end and end >= "2019-01-01":
+                    c = (row.get("code") or row.get("公司代码") or "").strip()
+                    if c:
+                        recent.add(c if "." in c else (c + (".SH" if c[:2] in ("60", "68") else ".SZ")))
+        if not recent:
+            return {"ok": False, "note": "清单无 2019 后退市股"}
+        con = sqlite3.connect(f"file:{BASE}/{BARS_DB}?mode=ro&immutable=1", uri=True, timeout=3)
+        cached = {r[0] for r in con.execute("SELECT DISTINCT code FROM daily_bar")}
+        con.close()
+        missing = recent - cached
+        cov = (len(recent) - len(missing)) / len(recent) * 100
+        return {"ok": True, "n_recent": len(recent), "cov": cov, "n_missing": len(missing)}
+    except Exception as e:
+        return {"ok": False, "note": str(e)[:60]}
 
 
 def _load_winrates() -> dict:

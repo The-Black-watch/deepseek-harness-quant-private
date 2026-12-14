@@ -721,16 +721,18 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send_json({"ok": False, "error": "暂无交割单分析（跑 python3 build_trade_review.py 生成）"}, 404)
                 _d = _json.loads(open(_files[-1], encoding="utf-8").read())
                 # ★量化优化建议：若严守 -7% 止损铁律，R1/R2 违规回合可挽回的亏损
+                # ★2026-12-14 全站走查 #07：R1 违规数直接复用 findings（与违规表同源），
+                #   消除「正文 n_rule_stop 37 vs 违规表 R1 ×38」双计数（此前服务端另算一套口径）。
+                _r1 = next((f for f in _d.get("findings", []) if str(f.get("rule", "")).startswith("R1")), None)
+                _n_stop = (_r1 or {}).get("count", 0)
                 # 挽回 = 按 -7% 止损的亏损(-0.07*invest) - 实际亏损(pnl，负数)
                 _sav = 0.0
-                _n_stop = 0
                 for _r in _d.get("rounds", []):
                     _pct = _r.get("pct")
                     if _pct is not None and _pct < -7 and _r.get("invest"):
                         _v = -0.07 * _r["invest"] - (_r.get("pnl") or 0)
                         if _v > 0:
                             _sav += _v
-                            _n_stop += 1
                 _d["savings_7pct"] = round(_sav, 0)
                 _d["n_rule_stop"] = _n_stop
                 # ★P2-1（2026-12-13）：回测 vs 实盘胜率缺口对照 + 执行纪律拦截。

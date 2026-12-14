@@ -43,7 +43,10 @@
         //   主数据在 .timing 子对象（与 sidebar.js 一致）；原直接取 d.timing 导致 level/score/emoji 全 miss
         //   （顶栏"择时"恒空）。且 statusbar 不渲染 emoji（UI 标准 v1：全站不用 emoji）。
         var tm = d && d.timing && d.timing.timing;
-        if (tm) t.textContent = '择时 ' + win.LW.render._f(tm.level, '') + ' ' + win.LW.render._f(tm.score, '') + '分';
+        // ★2026-12-14 全站走查 #01：择时收敛单一事实源——顶部条显式标注 date，
+        //   消除「总分 56 vs 顶部 53.1」双值歧义（分数必须带归属日期，T-1 快照一眼可辨）
+        if (tm) t.textContent = '择时 ' + win.LW.render._f(tm.level, '') + ' ' + win.LW.render._f(tm.score, '') + '分'
+          + (tm.date ? ' @' + String(tm.date).slice(5) : '');
       }).catch(function () { /* 降级：保持占位文案 */ });
     }
   }

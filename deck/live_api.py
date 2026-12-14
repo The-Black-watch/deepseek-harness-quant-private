@@ -641,7 +641,10 @@ def portfolio_pnl() -> dict:
             _save(pf)
         except Exception:
             pass
-    total_ret = (total_val / total_cost - 1) if total_cost else None
+    # ★2026-12-14 全站走查 #07：总收益改等权口径——无股数时按 entry_price 隐式加权会被高价股主导
+    #   （皇台 16.98 跌 4.83% 吃掉金健 +10%，等权 +1.29% 被算成 0.12%）。等权是唯一诚实口径。
+    _rets = [r["ret"] for r in rows if r.get("ret") is not None]
+    total_ret = (sum(_rets) / len(_rets)) if _rets else None
     return {
         "ok": True,
         "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -649,6 +652,7 @@ def portfolio_pnl() -> dict:
         "total_cost": round(total_cost, 2) if total_cost else None,
         "total_value": round(total_val, 2) if total_val else None,
         "total_ret": round(total_ret, 4) if total_ret is not None else None,
+        "total_ret_basis": "等权平均（每只持仓收益率均值，无股数时唯一诚实口径）",
         "rows": rows,
         # ★2026-12-12 体检：统一收益口径说明（与 strategy/sim_tracks.py 浮盈口径一致）
         "pnl_basis": "持仓浮盈（last/entry-1，未扣买卖手续费/印花税）；与回测净收益口径不同，回测按万2.6佣金+卖出千1印花税计",
@@ -2064,6 +2068,9 @@ def live_review() -> dict:
     for r in rows:
         if r.get("t1") is None:
             continue
+        # ★2026-12-14 全站走查 #07：test_record（压力测试）不污染环境分层统计
+        if r.get("test_record"):
+            continue
         env = r.get("env_level") or "历史未记"
         g = env_groups.setdefault(env, {"n": 0, "win": 0, "sum_ret": 0.0})
         g["n"] += 1
@@ -2075,8 +2082,12 @@ def live_review() -> dict:
         env_summary.append({"env": env, "n": g["n"],
                             "winrate": round(g["win"] / g["n"], 3),
                             "avg_ret": round(g["sum_ret"] / g["n"], 4)})
+    # ★2026-12-14 全站走查 #07：test_record 不计入 n_approved（圣晖集成曾混进审批统计）
+    _rows_real = [r for r in rows if not r.get("test_record")]
+    _rows_test = [r for r in rows if r.get("test_record")]
     return {"ok": True, "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "n_approved": len(rows), "rows": rows,
+            "n_approved": len(_rows_real), "n_test": len(_rows_test),
+            "rows": rows,
             "env_summary": env_summary}
 
 
@@ -3400,6 +3411,11 @@ def live_portal_dash() -> dict:
                 _days = (_dnow.date() - _td_ts.date()).days
                 if _wk >= 5:
                     _sem = f"周末 · 最新完整交易日 {_td}（周一 18:30 更新）"
+                elif _days >= 2:
+                    # ★2026-12-14 全站走查 #07：数据落后最新交易日 ≥2 天且非周末 → 明确标注过期，
+                    #   不再用「今日 18:30 更新」误导（系统暂无计划任务，数据已停更）。
+                    _sem = f"数据已过期 · 最新交易日 {_td}（落后 {_days} 天，需手动更新或补定时任务）"
+                    out["data_stale"] = True
                 elif _days >= 1:
                     _sem = f"最新完整交易日 {_td} · 今日数据 18:30 收盘后更新"
                 else:
