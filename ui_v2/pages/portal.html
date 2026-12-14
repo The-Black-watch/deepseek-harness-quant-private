@@ -210,8 +210,9 @@
         grBox.innerHTML =
           '<h2> ⚠ 跨资产轮动防守提示 <span class="tag">A股弱市 · 四指数 MA10 ' + gr.weak_vote + '/4 投票</span></h2><div class="mini" style="color:#6b7280;margin:2px 0 6px">大白话：A股走弱时，建议把一部分仓位挪到黄金等防守资产（非强制）。</div>' +
           '<div class="mini" style="line-height:2">' +
-            'A 股弱市确认（' + gr.date + '）→ <b style="color:var(--navy2)">建议加配避险资产</b>：' +
-            (g.name ? '<b style="color:#b45309">' + R._f(g.name) + '</b>（强弱分 ' + g.score + '，正=涨得稳，负=它自己也在跌、只是比股票抗跌）' : '黄金/债券/现金') +
+            'A 股弱市确认（' + gr.date + '）→ ' +
+            (g.name ? '<b style="color:var(--navy2)">建议加配避险资产</b>：<b style="color:#b45309">' + R._f(g.name) + '</b>（强弱分 ' + g.score + '，正=涨得稳，负=它自己也在跌、只是比股票抗跌）'
+                    : '<b style="color:var(--navy2)">暂无达标防守资产</b>（候选动量均为负/跌破均线）→ 优先持币或短债，勿因「跌得少」而加配') +
             ' · 只是提示不是强制调仓 · 换仓后最少持 ' + (gr.params && gr.params.min_hold) + ' 天' +
           '</div>';
       } else {
@@ -273,7 +274,7 @@
       }
 
       tlBox.innerHTML =
-        '<h2> 择时趋势 <span class="tag">均线金叉6/12 · 趋势强度</span></h2><div class="mini" style="color:#6b7280;margin:2px 0 6px">大白话：指数现在处于上涨还是下跌趋势？红绿灯一目了然——绿灯（多头）可以积极，红灯（空头）该防守。</div>' +
+        '<h2> 择时趋势 <span class="tag">均线金叉6/12 · 趋势强度</span></h2><div class="mini" style="color:#6b7280;margin:2px 0 6px">大白话：指数现在处于上涨还是下跌趋势？红绿灯一目了然——绿灯（多头）可以积极，红灯（空头）该防守。<br>注：仪表读数 = <b>MA6÷MA12−1</b>（月线两根均线的比值），<u>不是</u>指数对均线的偏离度，别拿点位去套算。</div>' +
         '<div class="tl-gauge-track">' + tickHtml +
           '<div class="tl-marker-val" style="left:' + pos.toFixed(1) + '%">' + (ratio > 0 ? '+' : '') + ratio.toFixed(2) + '%</div>' +
           '<div class="tl-gauge-marker" style="left:' + pos.toFixed(1) + '%"></div>' +
@@ -454,8 +455,9 @@
       if (weak) {
         var g = d.defensive || {};
         defHtml = '<div style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.3);font-size:12px;line-height:1.7">' +
-          '<b style="color:var(--gold)">⚠ A股弱市确认（投票 ' + d.weak_vote + '/4）</b> → 建议加配避险资产：' +
-          (g.name ? '<b style="color:#b45309">' + R._f(g.name) + '</b>（强弱分 ' + g.score + '，正=涨得稳，负=它自己也在跌、只是比股票抗跌）' : '黄金/债券/现金') +
+          '<b style="color:var(--gold)">⚠ A股弱市确认（投票 ' + d.weak_vote + '/4）</b> → ' +
+          (g.name ? '建议加配避险资产：<b style="color:#b45309">' + R._f(g.name) + '</b>（强弱分 ' + g.score + '，正=涨得稳，负=它自己也在跌、只是比股票抗跌）'
+                  : '暂无达标防守资产（候选动量均为负/跌破均线）→ 优先持币或短债，勿因「跌得少」而加配') +
           '<span style="color:var(--muted)"> · 非强制调仓</span></div>';
       }
       var maxMom = Math.max.apply(null, d.assets.map(function (a) { return Math.abs(a.mom_ann || 0); })) || 1;

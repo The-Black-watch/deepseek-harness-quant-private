@@ -276,7 +276,9 @@ def sentiment_score() -> dict:
                         # 未知 zone：连续线性反向（temp 越低越恐慌 → 分越高）
                         sc = round(max(15, min(95, 100 - temp * 0.8)), 1)
                     # ★#351 精简 note + ★修复 short 嵌套括号残留（按 score 分档，与 breadth 一致）
-                    note = f"市场温度 {temp:.0f}/100（{zone}）"
+                    # ★2026-12-14 全站走查：温度精度与情绪温度计快照统一（11.7 而非取整 12）——
+                    #   原来这里 :0f 取整，与 market_emotion_temp 快照的 temp=11.7 并存成「12 vs 11.7」双值
+                    note = f"市场温度 {temp:.1f}/100（{zone}）"
                     # ★#351 精简 note + ★修复 short 嵌套括号残留：按 score 分档输出干净档位词
                     # （与择时档位词一致，彻底消除 zone 字符串替换的嵌套括号脆弱性）
                     _short = "恐慌" if sc >= 80 else ("偏冷" if sc >= 60 else ("中性" if sc >= 40 else ("偏热" if sc >= 30 else "过热")))

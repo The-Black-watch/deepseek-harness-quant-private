@@ -213,39 +213,77 @@ def _activity_feed(minutes: int = 60) -> list:
 
 
 def _next_schedule() -> list:
-    """★2026-08-10 距下次各计划任务倒计时（分钟）
-    ★2026-08-14 修复：schtasks 输出"下次运行时间"为本地化格式（如 2026/8/14 10:00:00，
-    月份/日期不补零），strptime 在部分环境解析失败或类型异常导致 portal_dash 间歇 500。
-    改为容错解析：手写拆分（年/月/日/时/分/秒）→ datetime；任何失败返回 None 不抛错。"""
+    """距下次各计划任务倒计时（分钟）
+    ★2026-08-14 修复：schtasks 输出"下次运行时间"为本地化格式，容错解析。
+    ★2026-12-14 全站走查 #01：Linux 沙箱无 schtasks（返回 [] → 门户显示「暂无计划任务」，
+    与页面声明「每日 18:30 更新」自相矛盾）。改为：Windows 走 schtasks；Linux 检测
+    scheduler_daemon（data/scheduler_daemon.py 常驻，交易日 17:30 触发 daily_pipeline），
+    在线则返回下次触发时间倒计时，离线则明确标注「调度器未运行」——不再沉默返回空。"""
     out = []
     try:
         import re as _re
         from datetime import datetime as _dt
-        for name, desc in SCHEDULED_TASKS:
-            try:
-                r = subprocess.run(["schtasks", "/Query", "/TN", name, "/FO", "LIST", "/V"],
-                                   capture_output=True, text=True, errors="replace",
-                                   encoding="gbk", timeout=8)
-                m = _re.search(r"下次运行时间:\s*(.+)", r.stdout)
-                if not m:
+        import shutil as _shutil
+        if _shutil.which("schtasks"):
+            for name, desc in SCHEDULED_TASKS:
+                try:
+                    r = subprocess.run(["schtasks", "/Query", "/TN", name, "/FO", "LIST", "/V"],
+                                       capture_output=True, text=True, errors="replace",
+                                       encoding="gbk", timeout=8)
+                    m = _re.search(r"下次运行时间:\s*(.+)", r.stdout)
+                    if not m:
+                        continue
+                    nxt = m.group(1).strip()
+                    parts = _re.findall(r"\d+", nxt)
+                    if len(parts) >= 5:
+                        y, mo, d, h, mi = (int(parts[0]), int(parts[1]), int(parts[2]),
+                                           int(parts[3]), int(parts[4]))
+                        s = int(parts[5]) if len(parts) >= 6 else 0
+                        try:
+                            nxt_dt = _dt(y, mo, d, h, mi, s)
+                            mins = round((nxt_dt - _dt.now()).total_seconds() / 60, 0)
+                            out.append({"name": name, "desc": desc, "next": nxt,
+                                        "mins_left": int(mins)})
+                        except Exception:
+                            out.append({"name": name, "desc": desc, "next": nxt,
+                                        "mins_left": None})
+                except Exception:
                     continue
-                nxt = m.group(1).strip()
-                # ★容错解析：拆分数字（兼容 2026/8/14 10:00:00 和 2026-08-14 10:00:00）
-                parts = _re.findall(r"\d+", nxt)
-                if len(parts) >= 5:
-                    y, mo, d, h, mi = (int(parts[0]), int(parts[1]), int(parts[2]),
-                                       int(parts[3]), int(parts[4]))
-                    s = int(parts[5]) if len(parts) >= 6 else 0
-                    try:
-                        nxt_dt = _dt(y, mo, d, h, mi, s)
-                        mins = round((nxt_dt - _dt.now()).total_seconds() / 60, 0)
-                        out.append({"name": name, "desc": desc, "next": nxt,
-                                    "mins_left": int(mins)})
-                    except Exception:
-                        out.append({"name": name, "desc": desc, "next": nxt,
-                                    "mins_left": None})
-            except Exception:
-                continue
+            return out
+        # ---- Linux 分支：scheduler_daemon 常驻调度器 ----
+        alive = False
+        try:
+            r = subprocess.run(["pgrep", "-f", "scheduler_daemon.py --daemon"],
+                               capture_output=True, timeout=5)
+            alive = r.returncode == 0
+        except Exception:
+            pass
+        # 上次触发日期（幂等状态文件）
+        _last = ""
+        try:
+            _sf = BASE / "data" / "logs" / "scheduler_state.json"
+            if _sf.exists():
+                _last = (json.loads(_sf.read_text(encoding="utf-8")) or {}).get("last_run_date", "")
+        except Exception:
+            pass
+        # 下次触发：今天 17:30（已过则明天的 17:30；周末顺延到周一，调度器自身也会按 weekday 判定）
+        _now = _dt.now()
+        _nxt = _now.replace(hour=17, minute=30, second=0, microsecond=0)
+        if _now >= _nxt or _now.weekday() >= 5:
+            _nxt += _dt.timedelta(days=1)
+            while _nxt.weekday() >= 5:
+                _nxt += _dt.timedelta(days=1)
+        _mins = int(round((_nxt - _now).total_seconds() / 60))
+        out.append({
+            "name": "daily_pipeline",
+            "desc": ("每日 17:30 收盘后自动更新（scheduler_daemon 常驻运行中）"
+                     if alive else
+                     "⚠ 调度器未运行——收盘后数据不会自动更新，需拉起 data/scheduler_daemon.py --daemon"),
+            "next": _nxt.strftime("%Y-%m-%d %H:%M"),
+            "mins_left": _mins,
+            "alive": alive,
+            "last_run_date": _last,
+        })
     except Exception:
         pass
     return out

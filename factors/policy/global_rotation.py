@@ -92,10 +92,18 @@ def compute() -> dict:
         if cands:
             cands.sort(key=lambda x: -x[0])
             score, col, m_ann, r2 = cands[0]
+            # ★2026-12-14 全站走查：全部候选动量为负时必须诚实标注——
+            #   「动量×R² 最强」只代表跌得最少（相对抗跌），不是看多信号。
+            #   九只全负时建议实质是「持币/防守优先，若必须配置则选相对最抗跌者」。
+            if m_ann < 0:
+                _rot_note = (f"A股弱市 → 9 只候选动量全部为负（黄金年化 {m_ann:+.1%} 相对最抗跌），"
+                             "本建议是防守排序而非看多信号：现金/短债优先，加配黄金仅为「跌得少」的相对选择")
+            else:
+                _rot_note = "A股弱市 → 动量×R² 最强全球资产（防守建议）"
             global_rotation = {
                 "code": col, "name": ETF_CN.get(col, col),
                 "score": round(score, 4), "momentum_ann": round(m_ann, 4),
-                "r2": round(r2, 4), "note": "A股弱市 → 动量×R² 最强全球资产（防守建议）",
+                "r2": round(r2, 4), "note": _rot_note,
             }
 
     out = {

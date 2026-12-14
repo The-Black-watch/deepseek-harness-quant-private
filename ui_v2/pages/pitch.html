@@ -500,12 +500,17 @@
         ' · 拥挤分位 ' + (st.crowding_pctile != null ? (st.crowding_pctile * 100).toFixed(1) + '%' : '—') + '</div>';
 
       // 日历窗口
+      // ★2026-12-14 全站走查：原「当前无日历窗口（正常市场）」与下方「1天后进入…」并存，
+      //   读起来像自相矛盾 → 无当前窗口时直接把最近一个未来窗口并进同一句
       var cw = d.cal_win;
       var cm = d.cal_month || {};
+      var _up0 = (d.cal_upcoming || [])[0];
       var calHtml = cw
         ? '<div class="cal-now"><b>' + R._f(cw.label) + '</b>（' + R._f(cw.start) + '~' + R._f(cw.end) + '）' +
           '<span class="mini"> ' + (cw.bonus >= 0 ? '+' : '') + cw.bonus + ' 分 · ' + R._f(cw.evidence).slice(0, 60) + ' · 剩 ' + cw.days_left + ' 天</span></div>'
-        : '<div class="mini" style="opacity:.6">当前无日历窗口（正常市场）</div>';
+        : (_up0
+            ? '<div class="mini" style="opacity:.75">当前无日历窗口 · ' + _up0.days_to + ' 天后进入 <b>' + R._f(_up0.label) + '</b>（' + (_up0.bonus >= 0 ? '+' : '') + _up0.bonus + ' 分）</div>'
+            : '<div class="mini" style="opacity:.6">当前无日历窗口（正常市场）</div>');
       var calUp = '<div class="mini" style="margin-top:6px">CAL 本月 <b>' + (cm.bonus ? ((cm.bonus > 0 ? '+' : '') + cm.bonus + ' 分') : '中性') + '</b>' +
         (d.cal_upcoming || []).map(function (u) { return ' · ' + R._f(u.label) + '（' + u.days_to + ' 天后 ' + (u.bonus >= 0 ? '+' : '') + u.bonus + '）'; }).join('') + '</div>';
 
@@ -631,13 +636,22 @@
       } else {
         buyList = '<div class="mini">暂无</div>';
       }
+      // ★2026-12-14 全站走查 #02/：gate 关闭时候选池必须与「买入计划」划清界限——
+      //   卡片列表上方加显著横幅，避免「契约持股≤5 却列 13 只」的误读
+      var candBanner = (gate && gate.ok === false)
+        ? '<div class="mini" style="background:rgba(180,69,9,.08);border:1px solid rgba(180,69,9,.25);border-radius:8px;padding:7px 10px;margin:8px 0;color:#b45309;font-weight:600">⛔ 择时关闭中——以下 ' + p.length + ' 张是候选池展示（研究参考），<u>不是买入计划</u>；买入清单已暂停，恢复后单日新增买入也受「持股≤5」契约约束</div>'
+        : '';
       box.innerHTML = '<div class="v2-card" style="margin-top:0"><h2> Pitch 长线 <span class="tag">' + p.length + ' 只' + (typeTxt ? ' · ' + typeTxt : '') + (d.date ? ' · 数据日 ' + d.date : '') + ' · 带止损/胜率/回测证据</span></h2>' +
         '<div class="mini" style="margin-bottom:6px;color:#5e6ad2"><b>⏰ 明日开盘买入清单（T+1）</b></div>' + buyList +
+        candBanner +
         '<div class="pv-grid" style="margin-top:8px">' + (cards || '<div class="mini">暂无</div>') + '</div></div>';
   }
 
   /* ── Tab 3：Pitch 短线（tech）── */
   function loadPitchShort(box) {
+    // ★2026-12-14 全站走查 #02：短线买入清单同样接 gate（原无条件列出，与长线标准不一致）
+    var _ds = null;
+    LW.api.get('/api/signal').then(function (x) { _ds = x; }).catch(function () {}).then(function () {
     LW.api.get('/api/live/tech').then(function (d) {
       var es = d.entries || [];
       var cards = es.map(techCard).join('');
@@ -662,11 +676,25 @@
               (b.note ? ' <span style="color:#b45309;opacity:.8">(' + R._f(b.note) + ')</span>' : '') + '</div>';
           }).join('') + '</div>'
         : '';
+      // ★2026-12-14 全站走查 #02：短线买入清单接 gate——gate 关闭显示「已暂停」
+      var gateS = _ds && _ds.gate;
+      var buyListS;
+      if (gateS && gateS.ok === false) {
+        buyListS = '<div class="mini" style="color:#b45309;font-weight:600">⏸ 已暂停：' +
+          R._f(gateS.reason || 'gate 关闭') + '（无买入清单）</div>';
+      } else {
+        buyListS = es.slice(0, 30).map(function (o) { return '<span style="display:inline-block;background:rgba(94,106,210,.14);border:1px solid rgba(94,106,210,.25);border-radius:6px;padding:1px 7px;margin:2px;font-size:11px;color:#5e6ad2">' + R._f(o.code) + ' ' + R._f(o.name || '').slice(0, 4) + '</span>'; }).join('');
+      }
+      var candBannerS = (gateS && gateS.ok === false)
+        ? '<div class="mini" style="background:rgba(180,69,9,.08);border:1px solid rgba(180,69,9,.25);border-radius:8px;padding:7px 10px;margin:8px 0;color:#b45309;font-weight:600">⛔ 择时关闭中——以下 ' + es.length + ' 张是候选池展示（研究参考），<u>不是买入计划</u>；恢复后单日新增买入也受「持股≤5」约束</div>'
+        : '';
       box.innerHTML = '<div class="v2-card" style="margin-top:0"><h2> Pitch 短线 <span class="tag">' + es.length + ' 只' + (typeTxt ? ' · ' + typeTxt : '') + ' · 带止损/置信度</span></h2>' +
-        '<div class="mini" style="margin-bottom:6px;color:#5e6ad2"><b>⏰ 明日开盘买入清单（T+1）</b></div>' + (buyList || '<div class="mini">暂无</div>') +
+        '<div class="mini" style="margin-bottom:6px;color:#5e6ad2"><b>⏰ 明日开盘买入清单（T+1）</b></div>' + (buyListS || '<div class="mini">暂无</div>') +
+        candBannerS +
         '<div class="pv-grid" style="margin-top:8px">' + (cards || '<div class="mini">暂无</div>') + '</div>' +
         techEvidenceHtml + '</div>';
     }).catch(function (e) { box.innerHTML = ' ' + e; });
+    });
   }
 
   /* 远期池已移至持仓页（#312）——四池 + 分池对比 + T+1/5/20/60 + 止损逻辑 */
