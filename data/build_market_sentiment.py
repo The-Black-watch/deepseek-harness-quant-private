@@ -16,9 +16,16 @@ DB = os.path.join(BASE, "data", "cache", "bars.db")
 
 print("加载 bars.db...")
 con = sqlite3_connect = __import__("sqlite3").connect(f"file:{DB}?mode=ro&immutable=1", uri=True)
+# ★2026-12-15 内存安全窗口（换环境 OOM 实锤：全量 15M 行 read_sql 瞬时内存峰值 → RC=137 SIGKILL）：
+#   本脚本滚动窗口最长 60 日（ma60）+ 分位历史只需 ≥60 个交易日 → 近 400 个交易日窗口足够，
+#   行数从 15M 降到 ~2M，峰值内存降到 1/7；走 idx_daily_bar_date 索引，加载也快一个量级。
+_c = con.execute("SELECT MAX(date) FROM daily_bar").fetchone()[0]
+import datetime as _dtm
+_cut = (_dtm.datetime.strptime(_c, "%Y-%m-%d") - _dtm.timedelta(days=600)).strftime("%Y-%m-%d")
 df = pd.read_sql("SELECT code, date, close, volume, amount, turn FROM daily_bar "
-                 "WHERE adjust='qfq' AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%' AND is_st=0",
-                 con)
+                 "WHERE adjust='qfq' AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%' AND is_st=0 "
+                 "AND date >= ?",
+                 con, params=(_cut,))
 con.close()
 df = df.sort_values(["code", "date"]).reset_index(drop=True)
 # 复权序列算涨跌/新高需未复权差分不可行——qfq 内部自洽即可
