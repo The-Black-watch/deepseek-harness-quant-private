@@ -278,10 +278,14 @@ def sentiment_score() -> dict:
                     # ★#351 精简 note + ★修复 short 嵌套括号残留（按 score 分档，与 breadth 一致）
                     # ★2026-12-14 全站走查：温度精度与情绪温度计快照统一（11.7 而非取整 12）——
                     #   原来这里 :0f 取整，与 market_emotion_temp 快照的 temp=11.7 并存成「12 vs 11.7」双值
-                    note = f"市场温度 {temp:.1f}/100（{zone}）"
+                    note = f"市场温度 {temp:.1f}/100 · {zone}"
                     # ★#351 精简 note + ★修复 short 嵌套括号残留：按 score 分档输出干净档位词
                     # （与择时档位词一致，彻底消除 zone 字符串替换的嵌套括号脆弱性）
-                    _short = "恐慌" if sc >= 80 else ("偏冷" if sc >= 60 else ("中性" if sc >= 40 else ("偏热" if sc >= 30 else "过热")))
+                    # ★2026-12-14 用户反馈"择时不对"：极寒温度 11（恐慌买入区）同屏给"谨慎买入"读起来像矛盾——
+                    #   short 从"恐慌"改为"恐慌底部·机会区"，明示高分=历史机会区（反向指标），不是看空
+                    _short = ("恐慌底部·机会区" if sc >= 80 else
+                              ("偏冷·布局区" if sc >= 60 else
+                               ("中性" if sc >= 40 else ("偏热" if sc >= 30 else "过热·警惕"))))
                     return {"score": sc, "note": note, "short": _short}
                 break
     except Exception:
@@ -365,7 +369,10 @@ def breadth_score() -> dict:
                     isc = 50
                 sc = round(0.4 * ws + 0.6 * isc, 1)   # 行业宽度优先（H30 信号强 2 倍）
                 note = "｜".join(note_parts)
-                _short = "恐慌" if sc >= 80 else ("偏冷" if sc >= 60 else ("中性" if sc >= 40 else ("偏热" if sc >= 30 else "亢奋")))
+                # ★2026-12-14 与情绪 short 同口径：恐慌区=历史机会区（H5b 极弱=未来+11.9%），不是看空
+                _short = ("恐慌底部·机会区" if sc >= 80 else
+                          ("偏冷·布局区" if sc >= 60 else
+                           ("中性" if sc >= 40 else ("偏热" if sc >= 30 else "亢奋·警惕"))))
                 return {"score": sc, "note": note, "short": _short}
     except Exception:
         pass

@@ -120,9 +120,28 @@ def run(ts: str):
         if tushare_ok:
             summary.append("日线增量: Tushare 秒级完成")
         else:
-            # ★2026-08-14 移除 baostock 全市场兜底（1500s，卡整链几小时）→ 失败即跳过，次日/后续链重试
-            print("  ⚠ Tushare 日线增量失败（已重试）→ 跳过当日增量（数据保持 bars.db 现有；后续链自动重试）")
+            # ★2026-12-14 回退恢复（用户反馈"择时不对"根因）：当前环境 Tushare token 未配置，
+            #   原"失败即跳过"导致日线永远停在旧交易日（12-14 缺数、择时数据日滞后实锤）。
+            #   恢复 baostock 全市场兜底（~0.35s/只、全市场约 30 分钟），补最近 7 天缺口（upsert 幂等）；
+            #   timeout 3600s 只拖慢本步，不再让整链卡几小时。
+            print("  ⚠ Tushare 日线增量失败 → 回退 baostock 全市场兜底（最近 7 天，约 30 分钟）")
             summary.append("日线增量: 跳过（Tushare 失败，不再走 baostock 全市场兜底）")
+            try:
+                _bs_start = (_dt.now() - _td(days=7)).strftime("%Y-%m-%d")
+                _rb = subprocess.run(
+                    [PY, "-X", "utf8", str(BASE / "data" / "incremental_daily.py"),
+                     "--start", _bs_start],
+                    capture_output=True, text=True, timeout=3600,
+                    encoding="utf-8", errors="replace")
+                _bs_tail = (_rb.stdout or "").strip().splitlines()[-1] if (_rb.stdout or "").strip() else "无输出"
+                print(f"  日线增量(baostock 兜底): {_bs_tail}")
+                summary.append(f"日线增量: baostock 兜底 → {_bs_tail[:80]}")
+            except subprocess.TimeoutExpired:
+                print("  ⚠ baostock 兜底超时（3600s）")
+                summary.append("日线增量: baostock 兜底超时（3600s）")
+            except Exception as _be:
+                print(f"  ✗ baostock 兜底异常: {str(_be)[:80]}")
+                summary.append(f"日线增量: baostock 兜底异常 {str(_be)[:60]}")
 
         # 3) 健康巡检（本地）
         def s3():

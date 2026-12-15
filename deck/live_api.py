@@ -3029,6 +3029,32 @@ def live_timing_dash() -> dict:
                      key=os.path.getmtime)
         if _fs:
             out["timing"] = json.loads(Path(_fs[-1]).read_text(encoding="utf-8"))
+        # ★2026-12-14 择时数据滞后标记（用户反馈"择时不对"根因之一：管道没跑页面不提示）：
+        #   期望数据日 = 最近一个已过收盘更新时点（18 点，管道 17:30 触发 + 数据源延迟余量）的交易日；
+        #   timing.date 落后 ≥1 个交易日 → timing_stale=N，前端顶部黄条明示"结论基于旧数据"。
+        try:
+            import datetime as _ddt
+            _now2 = _ddt.datetime.now()
+            _exp = _now2.date()
+            if not (_exp.weekday() < 5 and _now2.hour >= 18):
+                _exp -= _ddt.timedelta(days=1)
+                while _exp.weekday() >= 5:
+                    _exp -= _ddt.timedelta(days=1)
+            _td8 = str((out.get("timing") or {}).get("date") or "")
+            if _td8:
+                try:
+                    _d0 = _ddt.date.fromisoformat(_td8)
+                    _lag, _cur = 0, _d0
+                    while _cur < _exp:
+                        _cur += _ddt.timedelta(days=1)
+                        if _cur.weekday() < 5:
+                            _lag += 1
+                    out["timing_stale"] = _lag
+                    out["timing_expected_date"] = str(_exp)
+                except ValueError:
+                    pass
+        except Exception as _deg_e:
+            deg_add('择时滞后标记', _deg_e)
         # 2) sparkline 序列（★#155 深度打磨：真实历史，按时间序取全部历史文件）
         #    ① score_hist：★#172 优先读 timing_history 跨日序列（择时历史归档器），
         #       fallback timing_system_*.json 当日多次评估走势

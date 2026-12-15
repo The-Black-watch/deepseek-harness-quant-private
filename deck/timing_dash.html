@@ -238,6 +238,9 @@ table.z td.num.up{color:var(--pos)} table.z td.num.down{color:var(--neg)}
   <div class="lt-rotator">⏳ 正在加载实时信息…</div>
   <script src="/live_ticker.js"></script>
 
+  <!-- ★2026-12-14 择时数据滞后横幅：结论基于旧数据时明示（用户反馈"择时不对"根因之一） -->
+  <div id="stale-banner" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:12.5px;line-height:1.7;font-weight:600"></div>
+
   <!-- 4 KPI 卡（stagger 错开入场 + hover-lift 悬停抬升） -->
   <div class="kpi-grid stagger-children" style="--stagger-delay:90ms">
     <div class="kpi hover-lift" style="--stagger-index:0">
@@ -255,11 +258,14 @@ table.z td.num.up{color:var(--pos)} table.z td.num.down{color:var(--neg)}
       <div class="k-note" id="k-temp-note">外包五指标温度计（H5/H23/H30）</div>
     </div>
     <div class="kpi hover-lift" style="--stagger-index:2">
-      <div class="k-label">行业宽度 <span class="tag">&lt;20% 恐慌底部</span></div>
+      <!-- ★2026-12-14 标签口径修正：本卡数值是 width5=收盘>MA5 个股占比（H5b），
+           原"行业宽度/<20% 恐慌底部/60日动量行业占比"是 ind_breadth_60 的口径——张冠李戴，
+           导致 37% 配"正常"而四维分解同一数值配"偏冷"自相矛盾 -->
+      <div class="k-label">个股宽度 <span class="tag">&lt;35% 恐慌区（历史机会）</span></div>
       <div class="k-value" id="k-width">—</div>
       <div class="k-delta" id="k-width-d">…</div>
       <svg class="spark" id="sp-width" preserveAspectRatio="none"></svg>
-      <div class="k-note" id="k-width-note">60 日动量 &gt;0 行业占比（H30）</div>
+      <div class="k-note" id="k-width-note">收盘&gt;MA5 个股占比（H5b 反向：极弱=恐慌加仓区）</div>
     </div>
     <div class="kpi hover-lift" style="--stagger-index:3">
       <div class="k-label">市场拥挤度 <span class="tag">&gt;0.8 过热</span></div>
@@ -380,6 +386,14 @@ function load(){
     const t=d.timing||{};
     const st=t.style_state||{};
     $('#ts').textContent='数据日 '+esc(t.date||'—')+' ｜ 评估 '+esc(t.ts||'')+' ｜ 每 60s 自动刷新';
+    /* ★2026-12-14 数据滞后横幅：期望数据日之后仍展示旧结论时明示，不再静默 */
+    const _sb=$('#stale-banner');
+    if(_sb){
+      if((d.timing_stale||0)>=1){
+        _sb.style.display='block';
+        _sb.innerHTML='⚠️ 择时数据截至 <b>'+esc(t.date||'—')+'</b>，已滞后 <b>'+d.timing_stale+'</b> 个交易日（期望 '+esc(d.timing_expected_date||'—')+'）——收盘后更新管道未运行，<u>以下结论基于旧数据</u>。请到实时面板点「手动全域更新」后刷新本页。';
+      } else _sb.style.display='none';
+    }
     /* 等级徽章 */
     const lv=t.level||'';
     const lvCls=lv.includes('适合')?'g':(lv.includes('谨慎')?'y':'r');
@@ -418,13 +432,15 @@ function load(){
     const temp=(st&&st.temp!=null)?st.temp:null;
     const th=d.temp_hist||[];
     const curTemp=th.length?th[th.length-1]:null;
-    if(curTemp!=null) counterRoll($('#k-temp'), curTemp, {decimals:0, suffix:'/100'});
+    if(curTemp!=null) counterRoll($('#k-temp'), curTemp, {decimals:1, suffix:'/100'});
     else $('#k-temp').textContent='—';
     if(th.length>=2){
       const dd=th[th.length-1]-th[th.length-2];
       $('#k-temp-d').innerHTML='<span class="k-delta '+(dd>0?'up':dd<0?'down':'flat')+'">'+(dd>0?'▲':'▼')+' 恐慌'+(dd>0?'缓解':'加深')+'</span>';
-    } else $('#k-temp-d').innerHTML='<span class="k-delta flat">'+esc(d.temp_zone||'')+'</span>';
+    } else $('#k-temp-d').innerHTML='<span class="k-delta flat">— 暂无走势</span>';
     spark('#sp-temp', th, '#8b5cf6');
+    /* ★2026-12-14 去重：zone 只在 k-temp-note 显示一处（原 k-temp-d 无历史时也显示 zone →
+       同屏"极寒（恐慌买入区）"出现两遍，像两行矛盾文案） */
     $('#k-temp-note').textContent=d.temp_zone||'外包五指标温度计';
     /* KPI3 行业宽度（#156 数字滚动） */
     const wh=d.width_hist||[];
@@ -434,7 +450,12 @@ function load(){
     if(wh.length>=2){
       const dd=wh[wh.length-1]-wh[wh.length-2];
       $('#k-width-d').innerHTML='<span class="k-delta '+(dd>0?'up':dd<0?'down':'flat')+'">'+(dd>0?'▲':'▼')+' 宽度'+(dd>0?'回升':'收窄')+'</span>';
-    } else $('#k-width-d').innerHTML='<span class="k-delta flat">'+(curW!=null&&curW<0.2?'🔥 恐慌底部':'正常')+'</span>';
+    } else $('#k-width-d').innerHTML='<span class="k-delta flat">'+(function(w){
+      /* ★2026-12-14 分桶与 breadth_score 同口径（<0.35 恐慌/<0.5 偏冷/<0.65 中性/<0.7 偏热/亢奋），
+         原阈值 0.2 是 ind_breadth_60 的 → 37% 被"正常"误标 */
+      if(w==null) return '—';
+      return w<0.35?'🔥 恐慌区（历史机会）':(w<0.5?'偏冷·布局区':(w<0.65?'中性':(w<0.7?'偏热':'亢奋区')));
+    })(curW)+'</span>';
     spark('#sp-width', wh, '#0ea5e9');
     /* KPI4 拥挤度（#156 数字滚动） */
     const cd=d.crowding||{};
