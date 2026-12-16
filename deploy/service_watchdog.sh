@@ -10,6 +10,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOG=/tmp/dsh/watchdog.log
 mkdir -p /tmp/dsh
 
+# ★2026-12-16 --loop：自循环模式（每 20s 一轮；本环境无系统 cron，看门狗必须常驻自转）
+if [ "${1:-}" = "--loop" ]; then
+  while true; do
+    bash "$0"
+    sleep 20
+  done
+  exit 0
+fi
+
 log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 
 # ---- 1) 决策台 8788（serve_inner.py，绑回环，nginx 反代）----

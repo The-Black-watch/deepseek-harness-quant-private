@@ -203,7 +203,7 @@ def check() -> int:
         _B17 = r"data/cache/bars.db"
         _conns17 = [_s17.connect(f"file:{_B17}?mode=ro&immutable=1", uri=True, timeout=3)]
         try:
-            for _p17 in sorted(_P17(_B17).parent.glob("bars_incr_*.db"))[-3:]:
+            for _p17 in sorted(_P17(_B17).parent.glob("bars_incr*.db"))[-3:]:
                 try:
                     _conns17.append(_s17.connect(f"file:{_p17}?mode=ro&immutable=1", uri=True, timeout=3))
                 except Exception:

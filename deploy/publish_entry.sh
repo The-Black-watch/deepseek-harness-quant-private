@@ -43,6 +43,17 @@ fi
 # 等后端就绪
 sleep 3
 
+# 3.5) 收盘调度器 + 服务看门狗（★2026-12-16：原 publish_entry 不拉起这两个后台进程，
+#      环境休眠/重启后调度器静默消失、次日 17:30 数据管道不跑 —— 12-16 实锤）
+if ! pgrep -f "scheduler_daemon.py --daemon" >/dev/null 2>&1; then
+  (cd "$ROOT" && nohup python3 data/scheduler_daemon.py --daemon > /tmp/dsh/scheduler.log 2>&1 &)
+  echo "[publish_entry] scheduler_daemon"
+fi
+if ! pgrep -f "service_watchdog.sh --loop" >/dev/null 2>&1; then
+  nohup bash "$ROOT/deploy/service_watchdog.sh" --loop > /dev/null 2>&1 &
+  echo "[publish_entry] service_watchdog --loop"
+fi
+
 # 4) nginx 前台运行（生成 runtime 配置：把写死的 8787 换成实际 $PORT）
 #    pid/error_log/access_log 用 ${PORT} 后缀隔离，避免与本机手动 nginx 抢同一文件
 sed -e "s/8787/${PORT}/g" \

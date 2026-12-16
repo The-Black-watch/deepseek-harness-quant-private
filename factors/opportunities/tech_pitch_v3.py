@@ -56,10 +56,10 @@ def load_recent(days: int = CONSEC_DAYS) -> pd.DataFrame:
     con = ro_connect(str(BARS_DB), timeout=3)
     try:
         dates = [r[0] for r in con.execute("SELECT DISTINCT date FROM daily_bar ORDER BY date DESC LIMIT ?", (days + 3,))]
-        # ★#143 增量库日期并入（08-12 起增量写 bars_incr_*.db，主库写保护停更）
+        # ★#143 增量库日期并入（08-12 起增量写 bars_incr*.db，主库写保护停更）
         try:
             from pathlib import Path as _P
-            for _p in sorted(_P(BARS_DB).parent.glob("bars_incr_*.db"))[-3:]:
+            for _p in sorted(_P(BARS_DB).parent.glob("bars_incr*.db"))[-3:]:
                 try:
                     _c = ro_connect(str(_p), timeout=3)
                     dates += [r[0] for r in _c.execute(
@@ -75,7 +75,7 @@ def load_recent(days: int = CONSEC_DAYS) -> pd.DataFrame:
         # ★#143 增量库同日数据补充（增量行覆盖主库同 key——keep=last 增量优先）
         try:
             from pathlib import Path as _P
-            for _p in sorted(_P(BARS_DB).parent.glob("bars_incr_*.db"))[-3:]:
+            for _p in sorted(_P(BARS_DB).parent.glob("bars_incr*.db"))[-3:]:
                 try:
                     _c = ro_connect(str(_p), timeout=3)
                     _df2 = pd.read_sql_query(q, _c, params=dates)

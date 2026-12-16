@@ -105,8 +105,20 @@ def check_db() -> dict:
         con = ro_connect(BARS_DB, timeout=3)
         out["bars_latest"] = con.execute(
             "SELECT MAX(date) FROM daily_bar WHERE adjust='qfq'").fetchone()[0]
-        out["n_inc_db"] = len(glob.glob(r"data/cache/bars_incr_*.db"))
         con.close()
+        # ★2026-12-16 合并增量库取最新日（原单读主库：增量落 bars_incr*.db 时虚报滞后）
+        _mx = out["bars_latest"] or ""
+        for _p in glob.glob(r"data/cache/bars_incr*.db"):
+            try:
+                _c2 = ro_connect(_p, timeout=3)
+                _d = _c2.execute("SELECT MAX(date) FROM daily_bar WHERE adjust='qfq'").fetchone()[0]
+                _c2.close()
+                if _d and _d > _mx:
+                    _mx = _d
+            except Exception:
+                pass
+        out["bars_latest"] = _mx or None
+        out["n_inc_db"] = len(glob.glob(r"data/cache/bars_incr*.db"))
     except Exception as e:
         out["error"] = str(e)[:80]
     return out

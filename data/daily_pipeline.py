@@ -87,11 +87,11 @@ def health_check():
     import sqlite3
     con = sqlite3.connect("file:data/cache/bars.db?mode=ro&immutable=1", uri=True, timeout=3)
     dup = con.execute("SELECT COUNT(*) FROM (SELECT code,date,adjust,COUNT(*) c FROM daily_bar GROUP BY code,date,adjust HAVING c>1)").fetchone()[0]
-    # ★#143 双库合并探测最新日（08-12 起增量写 bars_incr_*.db，单库会误报旧日）
+    # ★#143 双库合并探测最新日（08-12 起增量写 bars_incr*.db，单库会误报旧日）
     latest = con.execute("SELECT MAX(date) FROM daily_bar WHERE adjust='qfq'").fetchone()[0]
     try:
         from pathlib import Path as _P
-        for _p in sorted(_P("data/cache").glob("bars_incr_*.db"))[-3:]:
+        for _p in sorted(_P("data/cache").glob("bars_incr*.db"))[-3:]:
             try:
                 _c = sqlite3.connect(f"file:{_p}?mode=ro&immutable=1", uri=True, timeout=3)
                 _m = _c.execute("SELECT MAX(date) FROM daily_bar WHERE adjust='qfq'").fetchone()[0]
@@ -202,6 +202,9 @@ def main():
     run_step("沪深300指数刷新", [PY, "-X", "utf8", str(BASE / "data" / "fetch_index_daily.py")], timeout=120)
     # 2.6) ★2026-08-14 择时红绿灯（均线金叉6/12，依赖 bars.db 沪深300 日线，纯本地毫秒级）
     run_step("择时红绿灯", [PY, "-X", "utf8", str(BASE / "data" / "traffic_light.py")], timeout=120)
+    # 2.65) ★2026-12-16 T1 落地：市场情绪温度计/快照/拥挤度（原先遗漏在管道外，
+    #      17:30 跑完快照仍是旧日 → 择时/决策页消费旧快照，每天要手动补跑）
+    run_step("市场情绪温度计/快照/拥挤度", [PY, "-X", "utf8", str(BASE / "data" / "build_market_sentiment.py")], timeout=900)
     # 2.7) ★因子池评分补跑（2026-08-10 总指导：C5 连续验证保底）——
     #     17:30 scheduler 若因 bars 未到当日而跳过，18:30 日线拉完后此处补跑；
     #     scheduler 幂等（latest<=done 自动跳过），bars 未更新时无副作用。

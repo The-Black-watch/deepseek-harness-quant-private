@@ -59,7 +59,7 @@ def load_close_panel(days=300, end=None) -> pd.DataFrame:
             "SELECT MAX(date) FROM daily_bar WHERE adjust='qfq'").fetchone()[0]
         try:
             from pathlib import Path as _P
-            for _p in sorted(_P(BARS_DB).parent.glob("bars_incr_*.db"))[-3:]:
+            for _p in sorted(_P(BARS_DB).parent.glob("bars_incr*.db"))[-3:]:
                 try:
                     _c = ro_connect(_p, timeout=3)
                     _m = _c.execute(
@@ -85,7 +85,7 @@ def load_close_panel(days=300, end=None) -> pd.DataFrame:
     # ★#143 增量库数据补充（增量行覆盖主库同 key）
     try:
         from pathlib import Path as _P
-        for _p in sorted(_P(BARS_DB).parent.glob("bars_incr_*.db"))[-3:]:
+        for _p in sorted(_P(BARS_DB).parent.glob("bars_incr*.db"))[-3:]:
             try:
                 _c = ro_connect(_p, timeout=3)
                 _df2 = pd.read_sql(

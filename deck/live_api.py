@@ -67,7 +67,7 @@ def _bars_version() -> float:
     """数据源版本 = bars.db + 增量库的最新 mtime（★0.01s；MAX(date) 全表扫 900 万行要 1s+）"""
     try:
         import glob as _g
-        fs = [r"data/cache/bars.db"] + _g.glob(r"data/cache/bars_incr_*.db")
+        fs = [r"data/cache/bars.db"] + _g.glob(r"data/cache/bars_incr*.db")
         mt = [os.path.getmtime(f) for f in fs if os.path.exists(f)]
         return max(mt) if mt else 0.0
     except Exception:
@@ -119,7 +119,7 @@ def live_forward(force: bool = False) -> dict:
             import sqlite3 as _sq2
             from pathlib import Path as _P3
             for _p in (["data/cache/bars.db"] +
-                       [str(p) for p in sorted(_P3("data/cache").glob("bars_incr_*.db"))[-3:]]):
+                       [str(p) for p in sorted(_P3("data/cache").glob("bars_incr*.db"))[-3:]]):
                 try:
                     con = ro_connect(str(_P3(_p).resolve()) if "_P3" in dir() else str(_P(_p).resolve()), timeout=5)
                     _m = con.execute("SELECT MAX(date) FROM daily_bar").fetchone()[0]
@@ -1183,7 +1183,7 @@ def portfolio_perf() -> dict:
         def _dbs():
             import glob as _g
             dbs = ["data/cache/bars.db"]
-            inc = sorted(_g.glob("data/cache/bars_incr_*.db"))[-3:]
+            inc = sorted(_g.glob("data/cache/bars_incr*.db"))[-3:]
             return dbs + inc
         def _ro(p):
             return f"{_P(p).resolve().as_uri()}?mode=ro&immutable=1"
@@ -1507,7 +1507,7 @@ def live_calendar() -> dict:
         from pathlib import Path as _P2
         _dayset = set()
         _db_paths = ["data/cache/bars.db"] + [
-            str(p) for p in sorted(_P2("data/cache").glob("bars_incr_*.db"))[-3:]]
+            str(p) for p in sorted(_P2("data/cache").glob("bars_incr*.db"))[-3:]]
         for _p in _db_paths:
             try:
                 con = sqlite3.connect(_P2(_p).resolve().as_uri() + "?mode=ro&immutable=1",

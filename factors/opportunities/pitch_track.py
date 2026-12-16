@@ -179,7 +179,7 @@ def dedupe() -> dict:
 
 def _merged_rows(code: str, date_from: str, conns: list) -> list:
     """★2026-08-12 百轮#102：跨主库+最近 3 个增量库合并取交易日序列（#65 双库模式）
-    主库写保护 → 08-12 起数据在 bars_incr_*.db——单读主库会永远算不出 T+5（08-14 到期）
+    主库写保护 → 08-12 起数据在 bars_incr*.db——单读主库会永远算不出 T+5（08-14 到期）
     返回 [(date, close)] 按日期升序去重"""
     merged = {}
     for _name, _c in conns:
@@ -210,7 +210,7 @@ def update_fwd() -> dict:
         pass
     try:
         from data.cache import CACHE_DIR
-        for _p in sorted(CACHE_DIR.glob("bars_incr_*.db"))[-3:]:
+        for _p in sorted(CACHE_DIR.glob("bars_incr*.db"))[-3:]:
             try:
                 conns.append((_p.name, ro_connect(str(_p.as_posix()), timeout=3)))
             except Exception:

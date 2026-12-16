@@ -53,7 +53,7 @@ def _bars_conn():
 
 
 # ★2026-08-12 #135：双库合并探测（#102 教训复发点修复）
-# 主库 bars.db 写保护 → 08-12 后增量进 bars_incr_*.db；单库 MAX(date) 会虚标旧日。
+# 主库 bars.db 写保护 → 08-12 后增量进 bars_incr*.db；单库 MAX(date) 会虚标旧日。
 # timing_system 的 3 处（情绪/宽度兜底 + evaluate date 输出）统一改合并探测。
 _merged_max_cache: dict = {"t": 0.0, "v": ""}
 
@@ -72,7 +72,7 @@ def _merged_max_date() -> str:
         pass
     try:
         from pathlib import Path as _P
-        for _p in sorted(_P(BARS_DB).parent.glob("bars_incr_*.db"))[-3:]:
+        for _p in sorted(_P(BARS_DB).parent.glob("bars_incr*.db"))[-3:]:
             try:
                 conns.append(ro_connect(str(_p), timeout=3))
             except Exception:

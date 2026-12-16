@@ -43,12 +43,22 @@ print(f"[0/5] 合并基座：上一轮 {len(prev_rows)} 因子（{os.path.basena
 
 print("[1/5] 加载 bars.db（qfq · 非ST · 近 290 交易日）...")
 import sqlite3 as _sq
+import glob as _gl
+_sql = ("SELECT code, date, open, high, low, close, preclose, volume, amount, turn, pct_chg "
+        "FROM daily_bar WHERE adjust='qfq' AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%' "
+        "AND (is_st=0 OR is_st IS NULL) AND amount>0")
 con = _sq.connect(f"file:{DB}?mode=ro&immutable=1", uri=True)
-df = pd.read_sql(
-    "SELECT code, date, open, high, low, close, preclose, volume, amount, turn, pct_chg "
-    "FROM daily_bar WHERE adjust='qfq' AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%' "
-    "AND is_st=0 AND amount>0", con)
+_frames = [pd.read_sql(_sql, con)]
 con.close()
+# ★2026-12-16 增量库合并（主库写保护时增量落 bars_incr*.db，单读主库漏最新交易日）
+for _p in sorted(_gl.glob(os.path.join(os.path.dirname(DB), "bars_incr*.db"))):
+    try:
+        _c2 = _sq.connect(f"file:{_p}?mode=ro&immutable=1", uri=True)
+        _frames.append(pd.read_sql(_sql, _c2))
+        _c2.close()
+    except Exception as _e:
+        print(f"  ⚠ 增量库 {os.path.basename(_p)} 读取失败: {str(_e)[:60]}")
+df = pd.concat(_frames, ignore_index=True).drop_duplicates(["code", "date"], keep="last") if len(_frames) > 1 else _frames[0]
 df = df.sort_values(["code", "date"]).reset_index(drop=True)
 dates = sorted(df["date"].unique())[-290:]
 df = df[df["date"].isin(dates)].reset_index(drop=True)

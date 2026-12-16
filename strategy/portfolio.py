@@ -99,7 +99,7 @@ def _latest_close_of(code: str):
         paths = ["data/cache/bars.db"]
         try:
             from data.cache import CACHE_DIR
-            paths += [str(p) for p in sorted(CACHE_DIR.glob("bars_incr_*.db"))[-3:]]
+            paths += [str(p) for p in sorted(CACHE_DIR.glob("bars_incr*.db"))[-3:]]
         except Exception:
             pass
         best = None
@@ -126,7 +126,7 @@ def _load_latest_trade_date() -> str | None:
         import sqlite3 as _sq
         from data.cache import CACHE_DIR
         dates = []
-        for _db in [CACHE_DIR / "bars.db"] + sorted(CACHE_DIR.glob("bars_incr_*.db"))[-3:]:
+        for _db in [CACHE_DIR / "bars.db"] + sorted(CACHE_DIR.glob("bars_incr*.db"))[-3:]:
             if not _db.exists():
                 continue
             try:

@@ -160,7 +160,7 @@ def one_word_disclosure(entries: list) -> int:
         import glob as _glob
         from pathlib import Path as _P
         _db_paths = ["data/cache/bars.db"] + [
-            str(p) for p in sorted(_P("data/cache").glob("bars_incr_*.db"))[-3:]]
+            str(p) for p in sorted(_P("data/cache").glob("bars_incr*.db"))[-3:]]
         n = 0
         for e in entries:
             code, d = e.get("code"), e.get("add_date") or e.get("entry_date")
