@@ -16,6 +16,7 @@
 import csv
 import glob
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -184,6 +185,14 @@ def build() -> Path:
             continue
         icir = _num(r, "icir120")
         t = _num(r, "t120")
+        # ★2026-12-14 六问审计整改：health CSV 从未产出 t120 列 → t is None → 强因子判定恒 0
+        #   → 下游 risk_multiplier/直通白名单全部空转（机制声明了但从未生效）。
+        #   t 缺失时用 t ≈ ICIR×√n 近似（IC 为逐日非重叠截面，近似成立；IC 自相关会略高估 t，
+        #   精确 NW 修正见 validation/factor_six_audit.py 的 t_nw——|ICIR|>1 者不在此放行）。
+        if t is None and icir is not None:
+            _n = _num(r, "n_days")
+            if _n and _n >= 60:
+                t = round(icir * math.sqrt(_n), 1)
         win = _num(r, "ic_win_rate")
         crowd = _num(r, "crowding")
         # ★2026-08-14 F1 最终口径：health CSV 缺 ic_win_rate/n_days/拥挤列 →

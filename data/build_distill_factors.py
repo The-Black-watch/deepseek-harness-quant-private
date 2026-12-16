@@ -204,6 +204,92 @@ for k in F:
                 ic[i] = np.corrcoef(sx, sy)[0, 1]
     ic_series[k] = pd.Series(ic, index=dates_u)
 
+# ════════ 审计原料落盘（--audit：高级审计方六问评审所需原始材料）════════
+# ★2026-12-14 因子池专项评审：health CSV 只有汇总（icir120/ic_mean/n_days），
+#   六问中的逐年稳定性/分层单调性/期限结构/自相关检验都无法从汇总反推——
+#   此处把管线内存中的原始材料一次性落盘，供 validation/factor_six_audit.py 消费。
+#   产出（output/audit/）：
+#     ic_series.npz          全 276 因子逐日截面 IC（非重叠窗口）→ 逐年 IC / 自相关 / t 值
+#     coverage.csv           每因子有效标的数 / 有效日数 / 日均覆盖占比 → 六问5 覆盖度
+#     strong_quantile.npz    强因子(|ICIR|≥0.2) 10 分位逐日 T+1 组合收益 → 六问3 单调性
+#     strong_horizon.npz     强因子 T+1/5/20/60 IC → 六问6 期限结构
+if "--audit" in sys.argv:
+    import numpy as _np
+    _AUD = os.path.join(BASE, "output", "audit")
+    os.makedirs(_AUD, exist_ok=True)
+    # 1) 全因子逐日 IC 矩阵
+    _dates = [str(d) for d in ic_series[next(iter(F))].index]
+    _icm = _np.full((len(F), len(_dates)), _np.nan, dtype=_np.float32)
+    for _i, _k in enumerate(F):
+        _icm[_i] = ic_series[_k].values.astype(_np.float32)
+    _np.savez_compressed(os.path.join(_AUD, "ic_series.npz"),
+                         factors=_np.array(list(F.keys())), dates=_np.array(_dates), ic=_icm)
+    # 2) 覆盖度：每因子有效标的数（最新截面）/ 有效日数（m.sum()>=30 的日数）
+    _cov_rows = []
+    for _k in F:
+        _w = panel.pivot(index="date", columns="code", values=_k)
+        _nd = int(((_w.count(axis=1) >= 30)).sum())
+        _cov_rows.append({"factor": _k, "n_days_valid": _nd,
+                          "n_days_total": len(_w),
+                          "day_cover_ratio": round(_nd / max(1, len(_w)), 3),
+                          "n_stocks_latest": int(_w.iloc[-1].notna().sum()),
+                          "stock_cover_ratio": round(float(_w.iloc[-1].notna().mean()), 3)})
+    import csv as _csv2
+    with open(os.path.join(_AUD, "coverage.csv"), "w", newline="", encoding="utf-8") as _f:
+        _w2 = _csv2.DictWriter(_f, fieldnames=list(_cov_rows[0].keys())); _w2.writeheader()
+        for _r in _cov_rows: _w2.writerow(_r)
+    # 3) 强因子分层（10 分位逐日 T+1 组合收益）+ 4) 期限结构——只算 |ICIR|≥0.2
+    _strong = [k for k in F if ic_series[k].notna().sum() >= 60
+               and (lambda s: (abs(s.mean() / s.std()) if s.std() > 1e-4 else 0) >= 0.2)(ic_series[k].dropna().tail(120))]
+    print(f"[audit] 强因子(|ICIR120|≥0.2) {len(_strong)} 个 → 分层 + 期限结构…")
+    _qd, _q = {}, {}
+    for _k in _strong:
+        _w = panel.pivot(index="date", columns="code", values=_k)
+        _rk = _w.rank(axis=1)
+        _cnt = _w.count(axis=1).values.reshape(-1, 1)
+        _b = _np.clip(_np.ceil(_rk.values / _cnt * 10), 1, 10)         # 1..10 分位组
+        _fy = fwd_w.values                                              # T+1 收益宽表
+        _qmat = _np.full((10, len(_w)), _np.nan, dtype=_np.float32)
+        for _d in range(len(_w)):
+            _m = _np.isfinite(_b[_d]) & _np.isfinite(_fy[_d])
+            if _m.sum() < 50:
+                continue
+            _bb = _b[_d][_m].astype(int); _yy = _fy[_d][_m]
+            for _g in range(1, 11):
+                _sel = _yy[_bb == _g]
+                if len(_sel) >= 5:
+                    _qmat[_g - 1, _d] = _sel.mean()
+        _q[_k] = _qmat
+        # 期限结构：fwd5/20/60 宽表 rank IC
+        _h_ic = {}
+        for _hz in (5, 20, 60):
+            _fw = c_w.shift(-_hz).div(c_w).sub(1)
+            _fr = _fw.rank(axis=1)
+            _ic = _np.full(len(_w), _np.nan, dtype=_np.float32)
+            _xv = _rk.values; _yv = _fr.values
+            for _d in range(len(_w)):
+                _m = _np.isfinite(_xv[_d]) & _np.isfinite(_yv[_d])
+                if _m.sum() >= 30:
+                    _sx, _sy = _xv[_d][_m], _yv[_d][_m]
+                    if _sx.std() > 1e-9 and _sy.std() > 1e-9:
+                        _ic[_d] = _np.corrcoef(_sx, _sy)[0, 1]
+            _h_ic[_hz] = _ic
+        _h_ic[1] = ic_series[_k].values.astype(_np.float32)
+        _qd[_k] = _h_ic
+    _np.savez_compressed(os.path.join(_AUD, "strong_quantile.npz"),
+                         factors=_np.array(list(_q.keys())),
+                         dates=_np.array([str(d) for d in _w.index]),
+                         quantile_ret=_np.stack([_q[k] for k in _q]))
+    _hd = [str(d) for d in _w.index]
+    _np.savez_compressed(os.path.join(_AUD, "strong_horizon.npz"),
+                         factors=_np.array(list(_qd.keys())), dates=_np.array(_hd),
+                         ic_h1=_np.stack([_qd[k][1] for k in _qd]),
+                         ic_h5=_np.stack([_qd[k][5] for k in _qd]),
+                         ic_h20=_np.stack([_qd[k][20] for k in _qd]),
+                         ic_h60=_np.stack([_qd[k][60] for k in _qd]))
+    print(f"[audit] 已落盘 → {_AUD}（ic_series {len(F)} 因子 · 强因子 {len(_q)} 个）")
+
+# ════════ 分级（A 稳定 / 可用 / 弱 / 反向）════════
 def grade(k, ic):
     n = ic.notna().sum()
     if n < 60: return ("数据不足", None, None, int(n))
