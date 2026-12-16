@@ -14,18 +14,30 @@ OUT = os.path.join(BASE, "data", "factorpool", "output")
 os.makedirs(OUT, exist_ok=True)
 DB = os.path.join(BASE, "data", "cache", "bars.db")
 
-print("加载 bars.db...")
+print("加载 bars.db（合并增量库 bars_incr*）...")
 con = sqlite3_connect = __import__("sqlite3").connect(f"file:{DB}?mode=ro&immutable=1", uri=True)
+# ★2026-12-16 增量库合并：主库写保护时日线增量路由到 bars_incr*.db（同 schema），
+#   单读主库会漏最新交易日（12-16 实锤：12-16 只在 incr，主库 MAX(date) 停在 12-15）。
+#   ATTACH 全部增量库（只读），MAX(date) 与数据读取走 UNION ALL，增量优先由 pandas 端去重。
+import glob as _glob
+_incrs = sorted(_glob.glob(os.path.join(BASE, "data", "cache", "bars_incr*.db")))
+for _i, _p in enumerate(_incrs):
+    con.execute(f"ATTACH DATABASE 'file:{_p}?mode=ro&immutable=1' AS inc{_i}")
+_unions = ["SELECT code, date, close, volume, amount, turn, is_st, adjust FROM daily_bar"]
+_unions += [f"SELECT code, date, close, volume, amount, turn, is_st, adjust FROM inc{_i}.daily_bar"
+            for _i in range(len(_incrs))]
+_c = con.execute(f"SELECT MAX(date) FROM ({' UNION ALL '.join(_unions)})").fetchone()[0]
 # ★2026-12-15 内存安全窗口（换环境 OOM 实锤：全量 15M 行 read_sql 瞬时内存峰值 → RC=137 SIGKILL）：
 #   本脚本滚动窗口最长 60 日（ma60）+ 分位历史只需 ≥60 个交易日 → 近 400 个交易日窗口足够，
 #   行数从 15M 降到 ~2M，峰值内存降到 1/7；走 idx_daily_bar_date 索引，加载也快一个量级。
-_c = con.execute("SELECT MAX(date) FROM daily_bar").fetchone()[0]
 import datetime as _dtm
 _cut = (_dtm.datetime.strptime(_c, "%Y-%m-%d") - _dtm.timedelta(days=600)).strftime("%Y-%m-%d")
-df = pd.read_sql("SELECT code, date, close, volume, amount, turn FROM daily_bar "
-                 "WHERE adjust='qfq' AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%' AND is_st=0 "
+df = pd.read_sql(f"SELECT code, date, close, volume, amount, turn, is_st, adjust FROM ({' UNION ALL '.join(_unions)}) "
+                 "WHERE adjust='qfq' AND code NOT LIKE 'sh.%' AND code NOT LIKE 'sz.%' AND (is_st=0 OR is_st IS NULL) "
                  "AND date >= ?",
                  con, params=(_cut,))
+# 增量库覆盖主库同日数据（日期+代码唯一，保留最后出现的 = 增量优先）
+df = df.drop_duplicates(subset=["code", "date"], keep="last")
 con.close()
 df = df.sort_values(["code", "date"]).reset_index(drop=True)
 # 复权序列算涨跌/新高需未复权差分不可行——qfq 内部自洽即可

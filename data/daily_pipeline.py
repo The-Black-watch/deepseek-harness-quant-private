@@ -176,8 +176,26 @@ def main():
                  "--start", _bs_start],
                 capture_output=True, text=True, timeout=3600, encoding="utf-8", errors="replace")
             log(f"日线增量(baostock 兜底): {(_rb.stdout or '').strip().splitlines()[-1] if (_rb.stdout or '').strip() else '无输出'}")
+            # ★2026-12-16 第三通道：baostock 黑名单 10001011 实锤（账号拉黑非网络抖动）→
+            #   兜底也失败时走新浪批量快照（fetch_today_bulk，秒级全市场，盘中=实时价、盘后=收盘价）
+            if _rb.returncode != 0:
+                log("  ⚠ baostock 兜底失败 → 新浪批量快照兜底（fetch_today_bulk）")
+                try:
+                    _rs = subprocess.run(
+                        [PY, "-X", "utf8", str(BASE / "data" / "fetch_today_bulk.py")],
+                        capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace")
+                    log(f"日线增量(sina_bulk 兜底): {(_rs.stdout or '').strip().splitlines()[-1] if (_rs.stdout or '').strip() else '无输出'}")
+                except subprocess.TimeoutExpired:
+                    log("  ⚠ sina_bulk 兜底超时（600s）")
         except subprocess.TimeoutExpired:
-            log("  ⚠ baostock 兜底超时（3600s）")
+            log("  ⚠ baostock 兜底超时（3600s）→ 新浪批量快照兜底（fetch_today_bulk）")
+            try:
+                _rs = subprocess.run(
+                    [PY, "-X", "utf8", str(BASE / "data" / "fetch_today_bulk.py")],
+                    capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace")
+                log(f"日线增量(sina_bulk 兜底): {(_rs.stdout or '').strip().splitlines()[-1] if (_rs.stdout or '').strip() else '无输出'}")
+            except subprocess.TimeoutExpired:
+                log("  ⚠ sina_bulk 兜底超时（600s）")
         except Exception as _be:
             log(f"  ✗ baostock 兜底异常: {str(_be)[:80]}")
     # 2.5) ★2026-08-14 沪深300 指数刷新（baostock 单指数，秒级）——保证红绿灯数据实时性（收盘后拿到当日指数）

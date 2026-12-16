@@ -123,6 +123,23 @@ def fetch_batch(codes):
     return rows
 
 
+def load_is_st():
+    """从 stock_basic.name 派生 ST/退市标记（新浪快照不含 ST 信息）。
+    ★2026-12-16：put_daily_batch 曾把 is_st 写成 NULL → 读取端 is_st=0 过滤会整日漏行。"""
+    m = {}
+    try:
+        from data.cache import CACHE_DIR
+        from data.db import ro_connect
+        con = ro_connect(str(Path(CACHE_DIR) / "stock_basic.db"))
+        for c, name in con.execute("SELECT code,name FROM stock_basic"):
+            _n = str(name or "").upper()
+            m[str(c).strip().split(".")[0]] = 1 if ("ST" in _n or "退" in str(name or "")) else 0
+        con.close()
+    except Exception as e:
+        print(f"  ⚠ stock_basic 读取失败（{str(e)[:60]}）→ is_st 回退 0")
+    return m
+
+
 def main():
     ap = argparse.ArgumentParser(description="当日行情批量补拉（新浪快照）")
     ap.add_argument("--date", default="", help="目标日期（默认取快照自带日期）")
@@ -163,6 +180,7 @@ def main():
     print(f"[2/3] 快照日期 {snap_date}（{len(quotes)} 只；日期分布 {dict(sorted(dates.items(), key=lambda x: -x[1])[:3])}）")
 
     import pandas as pd
+    _is_st = load_is_st()
     recs = []
     for c6, q in quotes.items():
         if q["date"] != snap_date:
@@ -171,7 +189,7 @@ def main():
             "code": norm_code(c6), "date": snap_date,
             "open": q["open"], "high": q["high"], "low": q["low"], "close": q["close"],
             "preclose": q["preclose"], "volume": q["volume"], "amount": q["amount"],
-            "pct_chg": q["pct_chg"], "turn": None, "is_st": None,
+            "pct_chg": q["pct_chg"], "turn": None, "is_st": _is_st.get(str(c6).strip().split(".")[0], 0),
         })
     df = pd.DataFrame(recs)
     print(f"      有效记录 {len(df)} 行（停牌/无成交已跳过）")
